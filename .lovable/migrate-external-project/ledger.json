@@ -1,0 +1,9 @@
+[
+{"capability":"code","source":"github","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"schema","source":"drizzle migration","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"records","source":"data/backup","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"storage files","source":"data/storage, data/files","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"secrets","source":"DASHBOARD_PASSWORD, BOT_INGEST_SECRET, FLOW_PIN, QUOTE_USER_PASSWORD","outcome":"migrate","status":"pending","next_action":"User enters values in secure form"},
+{"capability":"n8n bot webhook","source":"n8n","outcome":"keep","status":"pending","next_action":"Point live n8n bot to the new published URL after publishing"},
+{"capability":"daily GitHub backup schedules","source":"/api/public/jobs/github-backup","outcome":"keep","status":"pending","next_action":"Connect GitHub connector, then create schedules"}
+]
