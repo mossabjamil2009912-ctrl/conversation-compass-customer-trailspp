@@ -34,7 +34,7 @@ export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number, ite
   if (q.dc.length) { block(102, 172, 76, 85, "DC Protection Board", q.dcRows); ln("SLD-POWER-DC", 94, 200, 102, 200); ln("SLD-POWER-DC", 178, 200, 190, 200); }
   else ln("SLD-POWER-DC", 94, 200, 190, 200);
   block(190, 170, 85, 87, q.inverterTitle, q.inverterRows);
-  if (items.battery && d.batCount) { block(102, 60, 85, 55, q.batteryTitle, q.batteryRows); ln("SLD-POWER-DC", 187, 87, 225, 87); ln("SLD-POWER-DC", 225, 87, 225, 170); }
+  if (items.battery && d.batCount) { block(102, 60, 85, Math.max(55, 18 + q.batteryRows.length * 5), q.batteryTitle, q.batteryRows); ln("SLD-POWER-DC", 187, 87, 225, 87); ln("SLD-POWER-DC", 225, 87, 225, 170); }
   ln("SLD-POWER-AC", 275, 220, 286, 220);
   if (q.ac.length) block(286, 185, 70, 65, "AC Protection Board", q.acRows);
   ln("SLD-POWER-AC", q.ac.length ? 356 : 286, 220, 375, 220);

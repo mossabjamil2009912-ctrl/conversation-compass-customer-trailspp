@@ -7,6 +7,32 @@ import type { ReportItems, QuoteLine } from "@/lib/report-items";
 export const compact = (n: number) => String(Math.round(n * 100) / 100);
 const numbers = (s: string) => (s.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 const specValue = (specs: string[], re: RegExp) => specs.find((s) => re.test(s)) ?? "";
+// Electrical ratings are catalog values, not sizing assumptions; a bank voltage needs a known connection.
+export function batteryElectrical(items: ReportItems, hv: boolean) {
+  const battery = items.battery;
+  const specs = battery?.specs ?? [];
+  const positive = (value: number | undefined) => value && value > 0 ? value : undefined;
+  const nominal = positive(numbers(specValue(specs, /فولتية البطارية|Nominal.*voltage/i))[0]);
+  const controllers: Record<string, string> = {
+    BAT_HITHIUM_16K_HV: "ctrl_hithium_hv16", BAT_PYLON_M1D_18K: "CTRL_M1D",
+    BAT_PYLON_M1_4_74K: "CTRL_M1C", BAT_PYLON_M5_15_68K: "CTRL_M5",
+    BAT_PYLON_REEFMAGIC_7_5K: "CTRL_REEFMAGIC",
+  };
+  const controller = controllers[battery?.key ?? ""];
+  const racks = controller ? (items.equipment ?? []).filter((l) => l.key === controller && l.qty > 0).reduce((n, l) => n + l.qty, 0) : 0;
+  // Only a single quoted HV rack proves all modules are in the same series string.
+  const bankV = nominal && battery && Number.isInteger(battery.qty) && battery.qty > 0
+    ? !hv ? nominal : racks === 1 ? nominal * battery.qty : undefined : undefined;
+  const dod = positive(numbers(specValue(specs, /عمق التفريغ|\bDoD\b/i))[0]);
+  const rate = positive(Number(specValue(specs, /القدرة على التفريغ|discharge.*rate|C.?rate/i).match(/(\d+(?:\.\d+)?)\s*C\b/i)?.[1] ?? 0));
+  const continuous = specValue(specs, /تيار.*(?:الشحن|charge).*(?:التفريغ|discharge)/i);
+  const continuousPart = continuous.split(/؛|;|الحد الأقصى|maximum|max\b/i)[0] ?? "";
+  const chargeA = positive(numbers(continuousPart)[0]);
+  const dischargeA = positive(Number(continuousPart.match(/\d+(?:\.\d+)?\s*\/\s*(\d+(?:\.\d+)?)/)?.[1] ?? 0)) ?? chargeA;
+  const maxLine = specValue(specs, /اعلى تيار|أعلى تيار|الحد الأقصى.*تيار|تيار.*الحد الأقصى|maximum.*current|max.*current/i);
+  const maxA = positive(numbers(maxLine.split(/الحد الأقصى|maximum|max\b/i).at(-1) ?? "")[0]);
+  return { nominal, bankV, dod: dod && dod <= 100 ? dod : undefined, rate, chargeA, dischargeA, maxA };
+}
 export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const d = design(spec, items.battery?.qty);
   const key = items.inverter?.key ?? "";
@@ -23,10 +49,8 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   })).flat() : [];
   const maxPv = f.pvMax[key] ? f.pvMax[key] * spec.invCount : undefined;
   const invSpecs = items.inverter?.specs ?? [];
-  const batSpecs = items.battery?.specs ?? [];
-  const nominal = numbers(specValue(batSpecs, /فولتية البطارية|Nominal.*voltage/i))[0];
-  // HV series topology is not inferred from phase or aggregate battery quantity.
-  const batV = !hv && nominal ? nominal : undefined;
+  const battery = batteryElectrical(items, hv);
+  const batV = battery.bankV;
   const batCurrent = batV ? spec.kw * spec.invCount * 1000 / batV : undefined;
   const invBatMax = numbers(specValue(invSpecs, /الحد الأقصى لتيار الشحن|Max.*(?:charge|discharge).*current/i))[0];
   const equipment = (items.equipment ?? []).filter((l) => l.qty > 0);
@@ -51,7 +75,14 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const acV = spec.three ? 400 : f.acSingleV;
   const acI = spec.kw * spec.invCount * 1000 / (spec.three ? Math.sqrt(3) * acV : acV);
   const inverterRows = [items.inverter?.model ?? "—", `${spec.invCount} x ${spec.kw} kW`, `PV: ${compare(d.kwp, maxPv, "kWp")}`, `MPPT: ${tracks.filter((t) => t.strings).length}/${tracks.length || "—"}`, `Str: ${plan.strings}/${limits ? limits.inputs.reduce((a, b) => a + b, 0) * spec.invCount : "—"}`, `Voc: ${compare(plan.per * panelVoc, limits?.vdc, "V")}`, ...(worst ? [`Imp: ${compare(worst.amps, worst.max, "A")} (Inv ${worst.unit} / MPPT ${worst.mppt})`] : []), `Iac~: ${compact(acI)} A @ ${acV} V`];
-  const batteryRows = [items.battery?.model ?? "—", `${d.batCount} x ${compact(d.batModule)} = ${compact(spec.batKwh)} kWh`, ...(batV ? [`Vdc: ${compact(batV)} V`] : []), ...(batCurrent ? [`Idc~: ${compare(batCurrent, invBatMax ? invBatMax * spec.invCount : undefined, "A")}`] : [])];
+  const value = (n: number | undefined) => n ? compact(n) : "—";
+  const batteryRows = [items.battery?.model ?? "—", `${d.batCount} x ${compact(d.batModule)} = ${compact(spec.batKwh)} kWh`,
+    `Vmod / Vbank: ${value(battery.nominal)} / ${value(batV)} V`,
+    `DoD: ${value(battery.dod)}%`,
+    ...(battery.rate ? [`C-rate: ${compact(battery.rate)}C`] : []),
+    `Ichg / Idis: ${value(battery.chargeA)} / ${value(battery.dischargeA)} A`,
+    ...(battery.maxA ? [`Imax: ${compact(battery.maxA)} A`] : []),
+    ...(batCurrent ? [`Idc~: ${compare(batCurrent, invBatMax ? invBatMax * spec.invCount : undefined, "A")}`] : [])];
   const acRatingA = acRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
   const dcRatingA = dcRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
   const dcRows = [`Str: ${compare(plan.strings, dcCapacity || undefined)}`, ...(dcRatingA.length ? [`Imp: ${compare(panelImp, Math.min(...dcRatingA), "A")}`] : []), ...dcRatings.map((s) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1")), ...protection(spdDc, "SPD")];

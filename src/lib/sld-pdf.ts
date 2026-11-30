@@ -33,7 +33,7 @@ function box(c: C, x: number, y: number, w: number, h: number, title: string, li
   c.p.drawRectangle({ x: x + 1, y: Y(y + 14), width: w - 2, height: 13, color: HEAD });
   const fit = (text: string, base: number, font: PDFFont) => Math.min(base, (w - 12) / Math.max(1, font.widthOfTextAtSize(text, 1)));
   t(c, title, x + w / 2, y + 10, fit(title, 7.5, c.b), WHITE, true, "c");
-  const gap = Math.min(12, (h - 27) / Math.max(1, lines.length - 1));
+  const gap = Math.min(12, (h - 33) / Math.max(1, lines.length - 1));
   lines.forEach((s, i) => t(c, s, x + 6, y + 25 + i * gap, fit(s, 7, c.f)));
 
 }
@@ -82,7 +82,7 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   box(c, ix, iy, iw, ih, q.inverterTitle, q.inverterRows, AC);
   // Battery is present only when actually quoted; no invented DC breaker or BMS connection.
   if (items.battery && d.batCount) {
-    box(c, 250, 285, 208, 90, q.batteryTitle, q.batteryRows, DC);
+    box(c, 250, 270, 208, Math.max(90, 28 + q.batteryRows.length * 10), q.batteryTitle, q.batteryRows, DC);
     line(c, 458, 320, 570, 320, DC); line(c, 570, 320, 570, iy + ih, DC);
     dot(c, 570, iy + ih, DC); t(c, "BAT", 575, 270, 7, DC);
     const comm = items.battery.specs?.find((s) => /CAN|RS485/i.test(s));

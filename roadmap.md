@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Add compact battery electrical specifications to PDF/DXF without alternative DoD values or discharge durations; 20 tests passed and commercial quote/SLD visually verified on mobile.
 - [x] Equal HV strings: round panels up, preserve electrical limits, synchronize active bot, and verify the 11610 kWh quote (102 panels) and SLD (6×17).
 - [x] Adopt the current published address in app defaults, desktop launchers, bot, stored links and handoff snapshot.
 - [x] Import code, data and files from GitHub into Lovable Cloud
