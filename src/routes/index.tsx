@@ -291,9 +291,7 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
     { k: "quote" as const, l: "إنشاء عرض سعر", i: FilePlus2, n: 0 },
     { k: "flow" as const, l: "المسار", i: RouteIcon, n: 0 },
     { k: "acts" as const, l: "منصة أكتس", i: UsersIcon, n: 0 },
-    { k: "catalogs" as const, l: "منصة الكتالوجات", i: LayoutGrid, n: 0 },
   ];
-  const [showCatalogs, setShowCatalogs] = useState(false);
   const [showActs, setShowActs] = useState(false);
   // ضغط مطوّل على محادثة: حذف / حذف نهائياً — وضغط 5 ثوانٍ على «المحادثات»: المحذوفات
   const [actFor, setActFor] = useState<Cust | null>(null);
@@ -309,7 +307,6 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
       <FrontendRedirect />
       {actFor && <ChatActions pw={pw} c={actFor} onClose={() => setActFor(null)} onDone={() => { if (openId === actFor.id) setOpenId(null); setActFor(null); }} />}
       {showDeleted && <DeletedChats pw={pw} onClose={() => setShowDeleted(false)} />}
-      {showCatalogs && <FloatingAppWindow title="منصة الكتالوجات" src="/catalogs" allow="clipboard-write" onClose={() => setShowCatalogs(false)} />}
       {showActs && <FloatingAppWindow title="منصة أكتس" src="https://sunwise-engineer-network.lovable.app" allow="geolocation; clipboard-write" onClose={() => setShowActs(false)} />}
       {!online && (
         <div className="bg-accent px-3 py-1 text-center text-xs font-semibold text-accent-foreground">
@@ -327,7 +324,7 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
           <nav className="order-last grid w-full grid-cols-5 items-center gap-0.5 md:order-none md:flex md:w-auto md:flex-1 md:justify-center">
             {tabs.map((t) => (
               <button key={t.k} {...(t.k === "chats" ? chatsHold.handlers : {})} style={t.k === "chats" ? { touchAction: "manipulation", WebkitTouchCallout: "none", userSelect: "none" } : undefined}
-                onClick={() => { if (t.k === "chats" && chatsHold.fired()) return; if (t.k === "catalogs") { setShowCatalogs(true); return; } setView(t.k); if (t.k !== "chats") setOpenId(null); }}
+                onClick={() => { if (t.k === "chats" && chatsHold.fired()) return; setView(t.k); if (t.k !== "chats") setOpenId(null); }}
                 className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[10px] font-semibold leading-tight md:flex-row md:gap-1 md:px-2 md:text-xs ${view === t.k ? "bg-primary text-primary-foreground shadow" : "hover:bg-ink-foreground/10"}`}>
                 <t.i className="h-3.5 w-3.5 shrink-0" /><span className="max-w-full text-center">{t.l}</span>
                 {t.n > 0 && <span className="absolute -top-1 left-1 rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">{t.n}</span>}
