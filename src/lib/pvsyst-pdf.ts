@@ -29,7 +29,11 @@ function box(c: Ctx, p: PDFPage, title: string, y: number, h: number) {
   txt(p, title, W / 2, y - 3, c.b, 9, INK, "c");
 }
 function rows(c: Ctx, p: PDFPage, x: number, y: number, list: [string, string][], vx = 90, bold = false) {
-  list.forEach(([k, v], i) => { txt(p, k, x, y - i * 10, bold && !v ? c.b : c.f, 7); if (v) txt(p, v, x + vx, y - i * 10, c.f, 7, INK, "r"); });
+  list.forEach(([k, v], i) => { txt(p, k, x, y - i * 10, bold && !v ? c.b : c.f, 7); if (!v) return;
+    // Long model names shrink to fit between the label and the column edge instead of spilling out.
+    const room = vx - c.f.widthOfTextAtSize(k, 7) - 6;
+    let size = 7; while (size > 5 && c.f.widthOfTextAtSize(v, size) > room) size -= 0.25;
+    txt(p, v, x + vx, y - i * 10, c.f, size, INK, "r"); });
 }
 function page(c: Ctx, n: number) {
   const p = c.doc.addPage([W, H]);
@@ -140,7 +144,7 @@ export async function buildReport(name: string, spec: SystemSpec, site: SiteData
         txt(p, fmt(v, 1), M + 8 + i * hw + hw / 2, y - 141, c.f, 5, INK, "c");
       });
     }
-    y -= 140 + extra; box(c, p, "PV Array Characteristics", y, 175);
+    y -= 140 + extra; box(c, p, "PV Array Characteristics", y, 190);
     txt(p, "PV module", M + 8, y - 16, c.b, 7);
     rows(c, p, M + 8, y - 26, [["Manufacturer", panelBrand], ["Model", panelModel], ["Unit Nom. Power", `${spec.panelW || PANEL_W} Wp`], ["Number of PV modules", `${spec.panels} units`], ["Nominal (STC)", `${kwpText(s.kwp)} kWp`], ["Modules", `${s.strings} string x ${s.series} in series`], ["Module area", `${fmt(s.area)} m²`]], 200);
     txt(p, "Inverter", M + 270, y - 16, c.b, 7);
