@@ -12,7 +12,7 @@
 - [x] SLD: quote-only equipment, used/allowed comparisons, approved titles, Grid/Load drawings in PDF and DXF; test and visually verify.
 - [x] Reconnect GitHub API after latest workspace move.
 - [x] Reconnect n8n after latest workspace move.
-- [ ] Back up cloud storage files (catalogs + crm-attachments, 168 objects) into the GitHub repo
+- [x] Back up cloud storage files (catalogs + crm-attachments, 168 objects) into the GitHub repo
 - [ ] Connect GitHub API after this workspace move
 - [ ] Connect n8n after this workspace move
 - [x] Remember administrator entry on the device, preserve it across logout/user mode, and provide explicit forgetting with regression tests.
