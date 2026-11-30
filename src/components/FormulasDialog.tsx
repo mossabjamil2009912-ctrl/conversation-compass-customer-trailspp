@@ -95,7 +95,7 @@ export function FormulasDialog({ pw, code, onClose }: { pw: string; code: string
   // What is shown for editing only; the active system is chosen in «النظام الحسابي».
   const [view, setView] = useState<"eq" | "ranges">("eq");
   const [resSub, setResSub] = useState<"small" | "big">("small");
-  const [comSub, setComSub] = useState<"lv" | "hv">("lv");
+  const [comSub, setComSub] = useState<"lv" | "hv">("hv");
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { get({ data: { pw } }).then((r) => setF(r.formulas)).catch((e) => setMsg({ ok: false, t: e.message })); getK({ data: { pw } }).then((r) => setKwh(r.kwh_price)).catch(() => {}); }, []);
@@ -435,8 +435,8 @@ export function FormulasDialog({ pw, code, onClose }: { pw: string; code: string
           ) : (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-1 text-[11px] font-semibold">
-                <button onClick={() => setComSub("lv")} className={`rounded-lg px-1 py-1.5 ${comSub === "lv" ? "bg-ink text-ink-foreground" : "bg-muted"}`}>Low Voltage (8–20)</button>
                 <button onClick={() => setComSub("hv")} className={`rounded-lg px-1 py-1.5 ${comSub === "hv" ? "bg-ink text-ink-foreground" : "bg-muted"}`}>High Voltage (30/50/80/125)</button>
+                <button onClick={() => setComSub("lv")} className={`rounded-lg px-1 py-1.5 ${comSub === "lv" ? "bg-ink text-ink-foreground" : "bg-muted"}`}>Low Voltage (8–20)</button>
               </div>
               {comSub === "lv" && items(f, false)}
               {comSub === "hv" && items(f, true)}

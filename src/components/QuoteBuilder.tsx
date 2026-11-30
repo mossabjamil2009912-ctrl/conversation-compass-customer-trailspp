@@ -866,7 +866,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
               <div className="space-y-1">
                 <div className={userMode ? "text-center text-sm font-bold" : "text-xs font-bold"}>ما نوع نظام التشغيل والبطاريات المطلوب لمنظومتك؟</div>
                 <div className={userMode ? "grid gap-2" : "flex flex-wrap gap-1"}>
-                  {([["lv", "🔹 1 — نظام جهد منخفض (Low Voltage - 48V)"], ["hv", "⚡ 2 — نظام جهد عالي (High Voltage - HV)"]] as const).map(([v, label]) => (
+                  {([["hv", "⚡ 1 — نظام جهد عالي (High Voltage - HV)"], ["lv", "🔹 2 — نظام جهد منخفض (Low Voltage - 48V)"]] as const).map(([v, label]) => (
                     <button key={v} type="button" onClick={() => { setVolt(v); setLoadOpts(null); setBrandSel(null); setBrandPick(null); }} className={userMode ? `${uBig} bg-card` : `rounded-lg border px-3 py-1.5 text-right text-xs font-bold ${volt === v ? "border-primary bg-primary/10 text-primary" : "bg-card hover:bg-muted"}`}>{label}</button>
                   ))}
                 </div>

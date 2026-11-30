@@ -251,7 +251,7 @@ export function BotFlow({ pw }: { pw: string }) {
           <Tree tree={COM_TREE} saved={saved} onSave={onSave} onDel={onDel} />
           <div className="my-4 flex items-center gap-2 text-xs font-semibold text-muted-foreground"><span className="h-px flex-1 bg-border" />يتفرع حسب الاستهلاك<span className="h-px flex-1 bg-border" /></div>
           <div className="grid gap-4 md:grid-cols-2">
-            {([[COM_LV, "أ", "الجهد المنخفض (LV)", "حتى 20kW"], [COM_HV, "ب", "الجهد العالي (HV)", "أكبر من 20kW"]] as const).map(([tr, m, t, sub]) => (
+            {([[COM_HV, "أ", "الجهد العالي (HV)", "أكبر من 20kW"], [COM_LV, "ب", "الجهد المنخفض (LV)", "حتى 20kW"]] as const).map(([tr, m, t, sub]) => (
               <div key={m} className="space-y-3 rounded-lg border bg-muted/20 p-2">
                 <div className="flex items-center gap-2 rounded-md bg-secondary px-3 py-2 text-secondary-foreground"><Zap className="h-4 w-4" /><b className="flex-1 text-sm">{t}</b><span className="text-xs text-muted-foreground">{sub}</span></div>
                 <Tree tree={tr} start={2} mark={m} saved={saved} onSave={onSave} onDel={onDel} />
