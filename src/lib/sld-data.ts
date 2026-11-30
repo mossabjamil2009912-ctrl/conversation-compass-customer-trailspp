@@ -25,8 +25,8 @@ export function batteryElectrical(items: ReportItems, hv: boolean) {
   const hvRacks = hv && count && racks > 0 && racks <= count ? racks : undefined;
   // Modules spread as evenly as possible: the first (count % racks) racks hold one more.
   const perRack = hvRacks && count ? [Math.ceil(count / hvRacks), Math.floor(count / hvRacks)] : undefined;
-  const bankV = nominal && count ? (!hv ? nominal : perRack ? nominal * perRack[1] : undefined) : undefined;
-  const bankVMax = nominal && perRack ? nominal * perRack[0] : bankV;
+  const bankV = nominal && count ? (!hv ? nominal : perRack ? nominal * perRack[1]! : undefined) : undefined;
+  const bankVMax = nominal && perRack ? nominal * perRack[0]! : bankV;
   const parallel = hv ? hvRacks : count;
   const dod = positive(numbers(specValue(specs, /عمق التفريغ|\bDoD\b/i))[0]);
   const rate = positive(Number(specValue(specs, /القدرة على التفريغ|discharge.*rate|C.?rate/i).match(/(\d+(?:\.\d+)?)\s*C\b/i)?.[1] ?? 0));
