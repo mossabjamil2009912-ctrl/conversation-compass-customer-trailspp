@@ -4,3 +4,5 @@
 - [ ] Admin password + bot secrets (DASHBOARD_PASSWORD, BOT_INGEST_SECRET, FLOW_PIN) — waiting on user
 - [ ] Connect GitHub + recreate daily backup schedules — waiting on user
 - [ ] Publish and point the n8n bot at the new URL — waiting on user
+- [ ] Connect GitHub API in the new workspace
+- [ ] Connect n8n in the new workspace

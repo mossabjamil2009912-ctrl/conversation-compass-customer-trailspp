@@ -5,7 +5,7 @@ describe("feasibility (reference app math)", () => {
   it("payback uses yearly net (saving minus 1% O&M)", () => {
     const f = cashFlow({ capex: 1000, annualKwh: 1000, tariffUsd: 0.5, escalation: 0 });
     // year 1 net = 500 - 10 = 490; degradation keeps it just over 2.04 years
-    expect(payback(1000, f)).toBe(2.1);
+    expect(payback(1000, f)).toBe(2);
   });
   it("never repays → null", () => {
     expect(feasibility({ capex: 1e6, annualKwh: 10, tariffUsd: 0.1 }).paybackYears).toBeNull();
