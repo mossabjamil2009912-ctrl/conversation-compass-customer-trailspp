@@ -36,7 +36,7 @@ export function FrontendRedirect() {
     const go = (url: string) => {
       let to: URL;
       try { to = new URL(url); } catch { return; }
-      if (legacy && LEGACY_FRONTEND_HOSTS.includes(to.host)) to = new URL(DEFAULT_FRONTEND_URL);
+      if (LEGACY_FRONTEND_HOSTS.includes(to.host)) to = new URL(DEFAULT_FRONTEND_URL);
       if (to.host === here || started === to.origin) return;
       const dest = new URL(to.origin + window.location.pathname + window.location.search + window.location.hash);
       dest.searchParams.set(MOVED, "1");

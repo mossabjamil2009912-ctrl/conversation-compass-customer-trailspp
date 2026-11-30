@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Adopt the current published address in app defaults, desktop launchers, bot, stored links and handoff snapshot.
 - [x] Import code, data and files from GitHub into Lovable Cloud
 - [x] User mode enters without a code
 - [ ] Admin password + bot secrets (DASHBOARD_PASSWORD, BOT_INGEST_SECRET, FLOW_PIN) — waiting on user

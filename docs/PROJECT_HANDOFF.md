@@ -1,10 +1,10 @@
 # ACTES CRM — Handoff (read first after importing)
 
-Brand: **ACTES** (never ACTS). Published: https://actes-crm.lovable.app
+Brand: **ACTES** (never ACTS). Published: https://conversation-compass-customer-trails.lovable.app
 
 ## What exists
 - CRM: chats (WhatsApp via n8n bot "ACTES v35"), catalog/items with categories, quotes (QuoteBuilder), orders, support, PVsyst/SLD reports, bot texts editor ("المسار"), forced update + frontend URL redirect, offline-first PWA.
-- ACTES platform: standalone app https://sunwise-engineer-network.lovable.app (GitHub repo `sunwise-engineer-network`). It talks to this CRM only via `https://actes-crm.lovable.app/api/public/acts-bridge` (GET catalog, POST {action,data}). Admin lives in CRM "ACTES" tab. Join requests: WhatsApp-chat button, no approve/reject. Engineers' phones are not shown/stored. 12 approved sample engineers with generated (not real) photos in `public/acts/`.
+- ACTES platform: standalone app https://sunwise-engineer-network.lovable.app (GitHub repo `sunwise-engineer-network`). It talks to this CRM only via `https://conversation-compass-customer-trails.lovable.app/api/public/acts-bridge` (GET catalog, POST {action,data}). Admin lives in CRM "ACTES" tab. Join requests: WhatsApp-chat button, no approve/reject. Engineers' phones are not shown/stored. 12 approved sample engineers with generated (not real) photos in `public/acts/`.
 
 ## Data backup
 - Daily job `/api/public/jobs/github-backup` writes every table as JSON to private repo `actes-crm-data-backup` under `data/<table>.json`. To restore in a new backend: create schema, then insert these JSON files.

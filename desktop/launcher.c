@@ -7,7 +7,7 @@
 #include <windows.h>
 #include <shlobj.h>
 
-#define APP_URL_W L"https://actes-crm.lovable.app"
+#define APP_URL_W L"https://conversation-compass-customer-trails.lovable.app"
 #define APP_ID_W  L"ACTES.CRM.Desktop"
 
 static int file_exists(const wchar_t *path) {

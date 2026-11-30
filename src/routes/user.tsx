@@ -8,7 +8,14 @@ import { loginAccess } from "@/lib/quote-access.functions";
 import logo from "@/assets/actes-logo.png";
 
 export const Route = createFileRoute("/user")({
-  head: () => ({ meta: [{ title: "ACTES — إنشاء عرض سعر" }, { name: "description", content: "إنشاء عرض سعر لمنظومة طاقة شمسية من أكتس." }] }),
+  head: () => ({ meta: [
+    { title: "ACTES — إنشاء عرض سعر" },
+    { name: "description", content: "إنشاء عرض سعر لمنظومة طاقة شمسية من أكتس." },
+    { property: "og:title", content: "ACTES — إنشاء عرض سعر" },
+    { property: "og:description", content: "إنشاء عرض سعر لمنظومة طاقة شمسية من أكتس." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: UserPage,
 });
 

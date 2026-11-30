@@ -1,6 +1,7 @@
 // Manual Capacitor update: reads {serviceUrl}/app-updates/latest.json and applies a newer zip bundle.
+import { DEFAULT_FRONTEND_URL, LEGACY_FRONTEND_HOSTS } from "./server-url-rules";
 export const SERVICE_URL_KEY = "service-url";
-export const DEFAULT_SERVICE_URL = "https://actes-crm.lovable.app";
+export const DEFAULT_SERVICE_URL = DEFAULT_FRONTEND_URL;
 export const LOCAL_VERSION_KEY = "bundle-version";
 
 export type Manifest = { version: string; path: string; checksum: string };
@@ -22,7 +23,15 @@ export function normalizeServiceUrl(u: string): string {
 }
 
 export function getServiceUrl(): string {
-  return localStorage.getItem(SERVICE_URL_KEY) || DEFAULT_SERVICE_URL;
+  const saved = localStorage.getItem(SERVICE_URL_KEY);
+  if (!saved) return DEFAULT_SERVICE_URL;
+  try {
+    if (LEGACY_FRONTEND_HOSTS.includes(new URL(saved).host)) {
+      localStorage.setItem(SERVICE_URL_KEY, DEFAULT_SERVICE_URL);
+      return DEFAULT_SERVICE_URL;
+    }
+  } catch { return DEFAULT_SERVICE_URL; }
+  return saved;
 }
 export function setServiceUrl(u: string): string {
   const n = normalizeServiceUrl(u);
