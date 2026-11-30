@@ -40,7 +40,7 @@ export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number, ite
   ln("SLD-POWER-AC", q.ac.length ? 356 : 286, 220, 375, 220);
   for (const [x1, y1, x2, y2] of gridSymbol(392, 0, 0.45)) ln("SLD-SYMBOLS", x1, 247 - y1, x2, 247 - y2);
   tx("SLD-ANNOTATIONS", 384, 205, 4, "Grid");
-  ln("SLD-POWER-AC", 275, 180, 282, 180); ln("SLD-POWER-AC", 282, 180, 282, 120); ln("SLD-POWER-AC", 282, 120, 376, 120);
+  ln("SLD-POWER-AC", 275, 180, 282, 180); ln("SLD-POWER-AC", 282, 180, 282, 120); if (q.epsRows.length) { ln("SLD-POWER-AC", 282, 120, 300, 120); block(300, 97, 60, 45, "EPS Backup Board", q.epsRows); ln("SLD-POWER-AC", 360, 120, 376, 120); } else ln("SLD-POWER-AC", 282, 120, 376, 120);
   for (const [x1, y1, x2, y2] of loadSymbol(392, 0, 0.45)) ln("SLD-SYMBOLS", x1, 138 - y1, x2, 138 - y2);
   tx("SLD-ANNOTATIONS", 384, 98, 4, "Load");
   if (q.grounded) { ln("SLD-EARTHING", 20, 43, 405, 43); tx("SLD-EARTHING", 20, 46, 3, "PE"); }

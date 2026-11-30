@@ -105,7 +105,8 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   line(c, ix + iw, 212, 708, 212, AC); line(c, 708, 212, 708, 298, AC); line(c, 708, 298, 1152, 298, AC);
   t(c, "EPS", 714, 254, 7, AC);
   const eps = (items.equipment ?? []).filter((l) => /EPS|backup/i.test(l.name));
-  if (eps.length) box(c, 750, 265, 188, 68, "EPS Backup Board", eps.map((l) => `${l.qty} x ${(l.specs ?? []).find((s) => /MCB|RCD|A\b/i.test(s)) ?? "—"}`), AC);
+  if (q.epsRows.length) box(c, 750, 265, 188, 68, "EPS Backup Board", q.epsRows, AC);
+  else if (eps.length) box(c, 750, 265, 188, 68, "EPS Backup Board", eps.map((l) => `${l.qty} x ${(l.specs ?? []).find((s) => /MCB|RCD|A\b/i.test(s)) ?? "—"}`), AC);
   for (const seg of loadSymbol(1180, 255)) line(c, ...seg, AC, 1.5);
   t(c, "Load", 1180, 342, 11, AC, true, "c"); t(c, vtxt, 1180, 356, 7, MUTED, false, "c");
   if (q.grounded) {

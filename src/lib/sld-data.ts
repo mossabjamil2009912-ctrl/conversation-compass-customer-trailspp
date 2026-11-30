@@ -52,8 +52,15 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const acRatingA = acRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
   const dcRatingA = dcRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
   const dcRows = [`Str: ${compare(plan.strings, dcCapacity || undefined)}`, ...(dcRatingA.length ? [`Imp: ${compare(panelImp, Math.min(...dcRatingA), "A")}`] : []), ...dcRatings.map((s) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1")), ...protection(spdDc, "SPD")];
-  const acRows = [`Iac~: ${compare(acI, acRatingA.length ? Math.max(...acRatingA) : undefined, "A")}`, ...acRatings.map((s) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1")), ...protection(spdAc, "SPD"), ...protection(rcds, "RCD")];
-  return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, dc, ac, spdDc, spdAc, rcds, dcCapacity,
+  // AC board breakers split by path: incoming (grid/generator → inverter) vs outgoing (inverter → loads = EPS).
+  const outRe = /خروج|output|\bout\b/i;
+  const acIn = acRatings.filter((s) => !outRe.test(s)), acOut = acRatings.filter((s) => outRe.test(s));
+  const amps = (ls: string[]) => ls.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
+  const brk = (s: string) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1");
+  const inA = amps(acIn), outA = amps(acOut);
+  const acRows = [`Iac~: ${compare(acI, inA.length ? Math.max(...inA) : acRatingA.length ? Math.max(...acRatingA) : undefined, "A")}`, ...acIn.map((s) => `In: ${brk(s)}`), ...protection(spdAc, "SPD"), ...protection(rcds, "RCD")];
+  const epsRows = acOut.length ? [`Iac~: ${compare(acI, outA.length ? Math.max(...outA) : undefined, "A")}`, ...acOut.map((s) => `Out: ${brk(s)}`)] : [];
+  return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, epsRows, dc, ac, spdDc, spdAc, rcds, dcCapacity,
     inverterTitle: `${items.inverter?.brand || "PV"} Inverter (${spec.three ? "3PH" : "1PH"})`, batteryTitle: `BAT-${items.battery ? items.battery.brand || "—" : "None"}`,
     grounded: equipment.some((l) => l.category === "grounding"), lightning: equipment.some((l) => l.category === "lightning"),
     meter: equipment.some((l) => has(l, /عداد|smart meter|\bCT\b/i)),

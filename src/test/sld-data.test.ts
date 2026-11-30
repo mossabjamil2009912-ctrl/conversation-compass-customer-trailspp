@@ -41,4 +41,10 @@ describe("quote-derived SLD comparisons", () => {
     expect(q.batV).toBeUndefined();
     expect(q.batCurrent).toBeUndefined();
   });
+  it("splits AC board breakers: incoming to AC Protection, outgoing to EPS", () => {
+    const q = sldData(spec, itemsFromLines([inv, { key: "ac_01", category: "ac_panel", name: "لوحة حماية تيار متردد سنجل فاز", qty: 1, specs: ["قاطع تيار متردد لدخول الكهرباء للإنفرتر MCB 2P 63A", "قاطع تيار متردد لخروج الكهرباء للأحمال MCB 2P 63A"] }]));
+    expect(q.acRows.filter((r) => r.startsWith("In:"))).toEqual(["In: MCB 2P 63A"]);
+    expect(q.epsRows).toContain("Out: MCB 2P 63A");
+    expect(q.acRows.some((r) => r.startsWith("Out:"))).toBe(false);
+  });
 });
