@@ -49,6 +49,16 @@ export function feasiblePanels(panels: number, s: InvSpec, units: number, f: For
   const slots = limits?.inputs.reduce((sum, n) => sum + n, 0) ?? Math.ceil(panels / maxPerString(phase, f));
   const pvMax = f.pvMax[s.key] ?? s.kw;
   const upper = Math.min(Math.floor(pvMax * 1000 / f.panelW + 1e-9) * units, maxPerString(phase, f) * slots * units);
+  if (s.hv) {
+    let best: { panels: number; strings: number } | null = null;
+    // Minimize strings first, then added panels; all strings must have the same length.
+    for (let count = Math.max(panels, Math.ceil(exact - 1e-9)); count <= upper; count++) {
+      const layout = electricalLayout(count, phase, units, f, s.key, f.panelW, true);
+      if (layout.valid && (!best || layout.strings < best.strings)) best = { panels: count, strings: layout.strings };
+      if (best && best.strings === Math.max(units, Math.ceil(panels / maxPerString(phase, f)))) break;
+    }
+    return best;
+  }
   for (let count = panels; count <= upper; count++) {
     const layout = electricalLayout(count, phase, units, f, s.key);
     if (!layout.valid) continue;

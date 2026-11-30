@@ -1,5 +1,5 @@
 export type PvLimits = { vdc: number; min: number; max: number; amps: number[]; isc: number[]; inputs: number[] };
-export type StringInput = { panels: number; maxPer: number; minPer?: number; inverters?: number; capacities?: number[]; maxPanelsPerInverter?: number };
+export type StringInput = { panels: number; maxPer: number; minPer?: number; inverters?: number; capacities?: number[]; maxPanelsPerInverter?: number; equalLengths?: boolean };
 export type StringPlan = { per: number; strings: number; lengths: number[]; connections: { inverter: number; mppt: number; panels: number }[]; valid: boolean; reason: string };
 
 // Pure, self-contained implementation: the very same function is embedded in n8n.
@@ -10,6 +10,28 @@ export function allocateStrings(input: StringInput): StringPlan {
   const maxPer = Math.floor(input.maxPer), minPer = Math.max(1, Math.ceil(input.minPer ?? 1));
   const bad = (reason: string): StringPlan => ({ per: 0, strings: 0, lengths: [], connections: [], valid: false, reason });
   if (!Number.isInteger(panels) || panels < 1 || maxPer < minPer || panels < units * minPer) return bad("لا يوجد توزيع داخل حدود الجهد وعدد الإنفرترات");
+  if (input.equalLengths) {
+    const capacities = input.capacities?.map((v) => Math.max(0, Math.floor(v)));
+    const capacity = capacities?.reduce((a, b) => a + b, 0) ?? panels;
+    for (let strings = Math.max(units, Math.ceil(panels / maxPer)); strings <= Math.min(capacity * units, Math.floor(panels / minPer)); strings++) {
+      if (panels % strings) continue;
+      const per = panels / strings;
+      const most = Math.ceil(strings / units);
+      if (most > capacity || most * per > (input.maxPanelsPerInverter ?? panels)) continue;
+      const connections: StringPlan["connections"] = [];
+      for (let u = 0; u < units; u++) {
+        let left = Math.floor(strings / units) + (u < strings % units ? 1 : 0);
+        const slots = capacities ?? Array.from({ length: left }, () => 1);
+        for (let m = 0; m < slots.length && left; m++) {
+          const count = Math.min(left, slots[m] ?? 0);
+          for (let j = 0; j < count; j++) connections.push({ inverter: u + 1, mppt: m + 1, panels: per });
+          left -= count;
+        }
+      }
+      return { per, strings, lengths: connections.map((c) => c.panels), connections, valid: true, reason: "" };
+    }
+    return bad("لا يوجد توزيع متساوٍ داخل حدود الإنفرتر");
+  }
   if (!input.capacities) {
     const strings = Math.max(units, Math.ceil(panels / maxPer));
     const low = Math.floor(panels / strings), extra = panels % strings;

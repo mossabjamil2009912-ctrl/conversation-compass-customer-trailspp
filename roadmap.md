@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Equal HV strings: round panels up, preserve electrical limits, synchronize bot, and verify quotes/reports.
 - [x] Adopt the current published address in app defaults, desktop launchers, bot, stored links and handoff snapshot.
 - [x] Import code, data and files from GitHub into Lovable Cloud
 - [x] User mode enters without a code

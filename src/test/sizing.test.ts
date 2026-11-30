@@ -6,9 +6,9 @@ const items = [inv("INV_DEYE_8K_1P", 1080), inv("INV_DEYE_12K_3P", 1600), inv("I
   inv("INV_DEYE_50K_3P_HV", 4100), inv("INV_SOLIS_80K_3P_HV", 6200), inv("INV_SOLIS_125K_3P_HV", 9000)];
 describe("equation sizing", () => {
   const hvP = { key: "INV_DEYE_30K_3P_HV", name: "Deye 30", kw: 30, hv: true, three: true, price: 2800, units: 2, cost: 5600 };
-  it("HV retains 98 electrically valid panels in six strings", () => expect(panelsFor(387, hvP, { ...D, sun: 5.5 })).toEqual({ panels: 98, strings: 6 }));
-  it("HV retains 50 electrically valid panels in three strings", () => expect(panelsFor(180, { ...hvP, units: 1 }, { ...D, sun: 5 })).toEqual({ panels: 50, strings: 3 }));
-  it("HV never reduces 35 required panels to 34", () => expect(panelsFor(126, { ...hvP, units: 1 }, { ...D, sun: 5 })).toEqual({ panels: 35, strings: 2 }));
+  it("11610 kWh/month rounds 98 panels to six equal strings of 17", () => expect(panelsFor(11610 / 30, hvP, { ...D, vmaxHV: 850, coldFactor: 1, panelVoc: 48.5, sun: 5.5 })).toEqual({ panels: 102, strings: 6 }));
+  it("HV rounds 50 panels to three equal strings of 17", () => expect(panelsFor(180, { ...hvP, units: 1 }, { ...D, sun: 5 })).toEqual({ panels: 51, strings: 3 }));
+  it("HV never reduces 35 required panels to 34", () => expect(panelsFor(126, { ...hvP, units: 1 }, { ...D, sun: 5 })).toEqual({ panels: 36, strings: 2 }));
   it("16 kW load → one 16 kW, not two 8 kW", () => expect(inverterForLoad(items, 10, 16, true, D)).toMatchObject({ kw: 16, units: 1 }));
   it("70 kW load → one 80 kW HV", () => expect(inverterForLoad(items, 50, 70, true, D)).toMatchObject({ kw: 80, units: 1 }));
   it("LV and HV never mixed in the list", () => {

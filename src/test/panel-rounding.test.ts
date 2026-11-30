@@ -41,9 +41,9 @@ describe("energy-aware minimum-string panel rounding", () => {
   it("does not remove two panels to force a nine-panel string", () => {
     expect(panelsFor(10.5 * DEFAULT_FORMULAS.panelW / 1000 * DEFAULT_FORMULAS.sun, inv, DEFAULT_FORMULAS)).toEqual({ panels: 11, strings: 2 });
   });
-  it("nineteen HV panels reduce to eighteen in one electrically valid string", () => {
+  it("nineteen HV panels round upward to two equal strings", () => {
     const hv = { ...inv, key: "INV_DEYE_30K_3P_HV", kw: 30, hv: true, three: true };
-    expect(feasiblePanels(19, hv, 1, DEFAULT_FORMULAS)).toEqual({ panels: 18, strings: 1 });
+    expect(feasiblePanels(19, hv, 1, DEFAULT_FORMULAS)).toEqual({ panels: 20, strings: 2 });
   });
   it("preserves the configured eight-panel voltage limit instead of assuming nine", () => {
     expect(feasiblePanels(10, inv, 1, f)).toEqual({ panels: 10, strings: 2 });

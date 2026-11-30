@@ -95,9 +95,9 @@ export type Phase = boolean | "hv";
 export const maxPerString = (three: Phase, f: Formulas = F) => Math.floor((three === "hv" ? f.vmaxHV : three ? f.vmaxThree : f.vmaxSingle) / (f.panelVoc * f.coldFactor));
 export const stringLayout = (panels: number, three: Phase, inverters = 1, f: Formulas = F) => allocateStrings({ panels, maxPer: maxPerString(three, f), inverters });
 export const stringCount = (panels: number, three: Phase, inverters = 1, f: Formulas = F) => stringLayout(panels, three, inverters, f).strings;
-export function electricalLayout(panels: number, three: Phase, inverters = 1, f: Formulas = F, key = "", panelW = f.panelW): StringPlan {
+export function electricalLayout(panels: number, three: Phase, inverters = 1, f: Formulas = F, key = "", panelW = f.panelW, equalLengths = false): StringPlan {
   const limits = f.pvLimits[key];
-  if (!limits) return stringLayout(panels, three, inverters, f);
+  if (!limits) return allocateStrings({ panels, maxPer: maxPerString(three, f), inverters, equalLengths });
   const small = panelW === 595;
   const voc = small ? 51.81 : f.panelVoc, vmp = small ? 43.02 : f.panelVmp;
   const imp = small ? 13.83 : f.panelImp, isc = small ? 14.56 : f.panelIsc;
@@ -105,7 +105,13 @@ export function electricalLayout(panels: number, three: Phase, inverters = 1, f:
   const minPer = Math.ceil(limits.min / (vmp * f.vmpHotFactor));
   const capacities = limits.inputs.map((count, i) => Math.min(count, Math.floor((limits.amps[i] ?? 0) / imp), (limits.isc[i] ?? 0) > 0 ? Math.floor((limits.isc[i] ?? 0) / isc) : count));
   const real = f.pvMax[key] ?? (key === "INV_LIPOWER_1_6K" ? 2 : key === "INV_LIPOWER_6_2K" ? 8.5 : 0);
-  return allocateStrings({ panels, maxPer, minPer, inverters, capacities, ...(real > 0 ? { maxPanelsPerInverter: Math.floor(real * 1000 / panelW + 1e-9) } : {}) });
+  const input = { panels, maxPer, minPer, inverters, capacities, ...(real > 0 ? { maxPanelsPerInverter: Math.floor(real * 1000 / panelW + 1e-9) } : {}) };
+  // Prefer the same equal HV layout in reports/accessories, but never invent panels in an edited quote.
+  if (three === "hv" || equalLengths) {
+    const equal = allocateStrings({ ...input, equalLengths: true });
+    if (equal.valid || equalLengths) return equal;
+  }
+  return allocateStrings(input);
 }
 export function quoteStringLayout(lines: { key: string; name: string; qty: number }[], items: EqItem[], f: Formulas = F): StringPlan {
   const category = (key: string) => items.find((i) => i.key === key)?.category;

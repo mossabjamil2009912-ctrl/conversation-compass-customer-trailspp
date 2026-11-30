@@ -24,7 +24,8 @@ describe("bot/app minimum-string panel rounding parity", () => {
       [f, inv, 8.88, 0, 8, 1],
       [f, inv, 8.9, 0, 10, 2],
       [f, inv, 10, 0, 10, 2],
-      [DEFAULT_FORMULAS, { ...inv, key: "INV_DEYE_30K_3P_HV", kw: 30, hv: true, three: true }, 19, 0, 18, 1],
+      [DEFAULT_FORMULAS, { ...inv, key: "INV_DEYE_30K_3P_HV", kw: 30, hv: true, three: true }, 19, 0, 20, 2],
+      [{ ...f, vmaxHV: 850 }, { ...inv, key: "INV_DEYE_30K_3P_HV", kw: 30, hv: true, three: true, units: 2 }, 11610 / 30 / 5.5 / 0.72, 0, 102, 6],
       [DEFAULT_FORMULAS, { ...inv, key: "INV_DEYE_12K_1P", kw: 12, units: 2 }, 19, 24, 18, 2],
     ];
     for (const [settings, pick, exact, load, expectedPanels, expectedStrings] of cases) {
