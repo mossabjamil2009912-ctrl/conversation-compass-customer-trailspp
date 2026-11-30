@@ -38,7 +38,7 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
   const [dlg, setDlg] = useState<"pv" | "fe" | null>(null);
   const [tilt, setTilt] = useState("15"); const [dir, setDir] = useState<Direction>("s");
   const [cty, setCty] = useState<string>(Object.entries(CITY_AR).find(([, l]) => city && city.includes(l.split(" ")[0]!))?.[0] ?? "sanaa");
-  const [company, setCompany] = useState(customer); const [rate, setRate] = useState("535");
+  const [company, setCompany] = useState(customer); const [rate, setRate] = useState("535"); const [diesel, setDiesel] = useState("1.1");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
   const who = (customer || company || "Customer").trim();
@@ -59,10 +59,11 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
   const feas = () => run(async () => {
     const r = Number(digits(rate)); if (!(r > 0)) throw new Error("أدخل سعر صرف الدولار");
     if (!company.trim()) throw new Error("أدخل اسم الشركة");
+    const dp = Number(digits(diesel)); if (!(dp > 0)) throw new Error("أدخل سعر لتر الديزل");
     const { feasibility } = await import("@/lib/feasibility-calc"); const { feasibilityHtml } = await import("@/lib/feasibility-report");
     const sim = simulate(spec!, SANAA_SITE);
     const annualKwh = Math.round(dailyKwh ? Math.min(sim.produced, dailyKwh * 365) : sim.produced);
-    const f = feasibility({ capex: total, annualKwh, tariffUsd: kwhPrice / r });
+    const f = feasibility({ capex: total, annualKwh, tariffUsd: kwhPrice / r, dieselPrice: dp });
     setView({ title: "دراسة الجدوى الاقتصادية", html: feasibilityHtml(f, { company: company.trim(), city: CITY_AR[cty] ?? "صنعاء", reference: "ACTES-F-" + Date.now().toString().slice(-6), kwp: sim.kwp, invKw: spec!.kw * spec!.invCount, batKwh: spec!.batKwh, invName: itemLabel(items.inverter), batName: itemLabel(items.battery) }), file: `دراسة جدوى - ${company.trim()}` });
   });
   const printHtml = () => { const w = window.open("", "_blank"); if (!w || !view?.html) return; w.document.write(view.html.replace("</body>", "<script>onload=()=>print()</script></body>")); w.document.close(); };
@@ -86,6 +87,7 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
         </> : <>
           <input value={company} onChange={(e) => setCompany(e.target.value)} aria-label="اسم الشركة" placeholder="اسم الشركة" className="h-11 rounded-lg border bg-background px-3 text-center text-sm" />
           <label className="flex items-center justify-between gap-2 text-xs font-bold">سعر صرف الدولار (ريال)<input value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" className="h-9 w-24 rounded-lg border bg-background px-2 text-center text-sm" /></label>
+          <label className="flex items-center justify-between gap-2 text-xs font-bold">سعر لتر الديزل بالدولار<input value={diesel} onChange={(e) => setDiesel(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" className="h-9 w-24 rounded-lg border bg-background px-2 text-center text-sm" /></label>
         </>}
         <label className="flex flex-col gap-1 text-xs font-bold">المحافظة
           <select value={cty} onChange={(e) => setCty(e.target.value)} className="h-10 rounded-lg border bg-background px-2 text-sm">{Object.entries(CITY_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
