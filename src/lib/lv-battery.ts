@@ -6,6 +6,15 @@ export const LV_BAT_LABELS: Record<LvBatOpt, string> = { h16: "Hithium 16kWh", f
 export const LV_BAT_GROUPS: LvBatOpt[][] = [["h16", "f16"], ["uf", "fp"]];
 type It = { key: string; name: string };
 
+// The integrated lithium stand belongs only to the 6.2 kW preset, not sized 8–20 kW systems.
+export function lvProtectionSwap(lines: readonly { key: string; qty: number }[], option: LvBatOpt): { from: string; to: string } | null {
+  const inverters = lines.filter((line) => line.qty > 0 && line.key.startsWith("INV_"));
+  if (!inverters.length || !inverters.every((line) => line.key === "INV_LIPOWER_6_2K")) return null;
+  if (option === "uf") return { from: "ac_01", to: "STAND_LITHIUM_6K" };
+  if (option === "fp") return { from: "STAND_LITHIUM_6K", to: "ac_01" };
+  return null;
+}
+
 export function lvBatOf(key: string, name: string): LvBatOpt | null {
   const n = name ?? "";
   if (/هاي فولتج|HV/i.test(`${key} ${n}`)) return null;

@@ -11,7 +11,7 @@ import { BOT_PRESETS } from "@/lib/bot-presets";
 import { F, applyFormulas, comKey } from "@/lib/formulas";
 import { EquationDetails } from "@/components/EquationDetails";
 import { inverterOptions, inverterOptionsForLoad, buildSystem, groupBySize, brandOf, BRAND_LABEL, type InvPick } from "@/lib/sizing";
-import { lvChoices, lvCatalogItem, lvBatOf, lvBatSizes, LV_BAT_LABELS, LV_SIZE_OF, type LvBatOpt } from "@/lib/lv-battery";
+import { lvChoices, lvCatalogItem, lvBatOf, lvBatSizes, lvProtectionSwap, LV_BAT_LABELS, LV_SIZE_OF, type LvBatOpt } from "@/lib/lv-battery";
 import { applyStorage, hvCapacity, storageAvailable, STORAGE_LABELS, STORAGE_GROUPS, type StorageChoice, type StorageGroup } from "@/lib/storage";
 import { extraBundles, isExtraKey, MOUNT_PREFIX, offersExtras, type ExtraSel } from "@/lib/extra-bundles";
 import logoClean from "@/assets/actes-logo-clean.png";
@@ -692,13 +692,13 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
     let next = Object.values(lines).map((l) => { const c = lvBatOf(l.key, l.name); if (!c) return l;
       const qty = lvSizing && LV_SIZE_OF[c] !== size ? lvSizing.count[size] : l.qty;
       return { ...l, key: r.key, name: r.name, unit: r.unit ?? l.unit, price: Number(r.price ?? 0), specs: specsOf(r), qty }; });
-    // Fidus Pro 5.12 kWh comes without the lithium stand: swap it for the single-phase AC protection panel (and back for UF5000).
+    // Swap only the 6.2 kW preset's protection; larger inverters retain their own AC panel.
     const swap = (isOld: (l: Line) => boolean, newKey: string) => {
       const ni = items.find((i) => i.key === newKey); if (!ni || !next.some(isOld)) return;
       next = next.map((l) => isOld(l) ? { key: ni.key, name: ni.name, unit: ni.unit ?? l.unit, price: Number(ni.price ?? 0), qty: 1, specs: specsOf(ni) } : l);
     };
-    if (o === "fp") swap((l) => /استند/.test(l.name), "ac_01");
-    if (o === "uf") swap((l) => l.key === "ac_01", "STAND_LITHIUM_6K");
+    const protection = lvProtectionSwap(next, o);
+    if (protection) swap((l) => l.key === protection.from, protection.to);
     setLines(Object.fromEntries(next.map((l) => [l.key, l]))); void generate(next);
   };
   const loadQuote = (qt: (typeof quotes)[number]) => {
