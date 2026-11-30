@@ -14,9 +14,14 @@ describe("SLD battery catalog electrical values", () => {
   it("does not multiply LV parallel battery voltage by quantity", () => {
     expect(batteryElectrical(itemsFromLines([battery]), false).bankV).toBe(51.2);
   });
-  it("keeps ambiguous HV voltage unknown", () => {
-    expect(batteryElectrical(itemsFromLines([battery]), true).bankV).toBeUndefined();
-    expect(batteryElectrical(itemsFromLines([battery, { ...controller, qty: 2 }]), true).bankV).toBeUndefined();
+  it("HV bank voltage = module voltage × count, whatever the racks", () => {
+    expect(batteryElectrical(itemsFromLines([battery]), true).bankV).toBe(204.8);
+    expect(batteryElectrical(itemsFromLines([{ ...battery, qty: 41, specs: ["فولتية البطارية: 32 فولت"] }]), true).bankV).toBe(1312);
+  });
+  it("LV keeps one voltage and reports the module count for total current", () => {
+    const q = batteryElectrical(itemsFromLines([battery]), false);
+    expect(q.bankV).toBe(51.2);
+    expect(q.count! * q.chargeA!).toBe(628);
   });
   it("uses actual catalog DoD rather than sizing DoD", () => {
     expect(batteryElectrical(itemsFromLines([battery]), true).dod).toBe(95);

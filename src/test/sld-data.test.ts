@@ -36,10 +36,10 @@ describe("quote-derived SLD comparisons", () => {
     expect(q.dcCapacity).toBe(8);
     expect(q.dc.length).toBe(1);
   });
-  it("does not invent battery topology for high voltage", () => {
+  it("HV battery bank voltage is module voltage × count", () => {
     const q = sldData({ ...spec, kw: 30, three: true, panels: 30, batKwh: 96 }, itemsFromLines([{ ...inv, key: "INV_DEYE_30K_3P_HV" }, { category: "batteries", name: "بطارية بايلونتك", qty: 6, specs: ["فولتية البطارية : 51.2 فولت"] }]));
-    expect(q.batV).toBeUndefined();
-    expect(q.batCurrent).toBeUndefined();
+    expect(q.batV).toBeCloseTo(307.2);
+    expect(q.batteryRows).toContain("Vbat / Vbank: 51.2 / 307.2 V");
   });
   it("splits AC board breakers: incoming to AC Protection, outgoing to EPS", () => {
     const q = sldData(spec, itemsFromLines([inv, { key: "ac_01", category: "ac_panel", name: "لوحة حماية تيار متردد سنجل فاز", qty: 1, specs: ["قاطع تيار متردد لدخول الكهرباء للإنفرتر MCB 2P 63A", "قاطع تيار متردد لخروج الكهرباء للأحمال MCB 2P 63A"] }]));

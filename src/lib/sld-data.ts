@@ -13,16 +13,9 @@ export function batteryElectrical(items: ReportItems, hv: boolean) {
   const specs = battery?.specs ?? [];
   const positive = (value: number | undefined) => value && value > 0 ? value : undefined;
   const nominal = positive(numbers(specValue(specs, /فولتية البطارية|Nominal.*voltage/i))[0]);
-  const controllers: Record<string, string> = {
-    BAT_HITHIUM_16K_HV: "ctrl_hithium_hv16", BAT_PYLON_M1D_18K: "CTRL_M1D",
-    BAT_PYLON_M1_4_74K: "CTRL_M1C", BAT_PYLON_M5_15_68K: "CTRL_M5",
-    BAT_PYLON_REEFMAGIC_7_5K: "CTRL_REEFMAGIC",
-  };
-  const controller = controllers[battery?.key ?? ""];
-  const racks = controller ? (items.equipment ?? []).filter((l) => l.key === controller && l.qty > 0).reduce((n, l) => n + l.qty, 0) : 0;
-  // Only a single quoted HV rack proves all modules are in the same series string.
-  const bankV = nominal && battery && Number.isInteger(battery.qty) && battery.qty > 0
-    ? !hv ? nominal : racks === 1 ? nominal * battery.qty : undefined : undefined;
+  // HV modules are in series (voltage × count); LV modules are in parallel (current × count).
+  const count = battery && Number.isInteger(battery.qty) && battery.qty > 0 ? battery.qty : undefined;
+  const bankV = nominal && count ? (hv ? nominal * count : nominal) : undefined;
   const dod = positive(numbers(specValue(specs, /عمق التفريغ|\bDoD\b/i))[0]);
   const rate = positive(Number(specValue(specs, /القدرة على التفريغ|discharge.*rate|C.?rate/i).match(/(\d+(?:\.\d+)?)\s*C\b/i)?.[1] ?? 0));
   const continuous = specValue(specs, /تيار.*(?:الشحن|charge).*(?:التفريغ|discharge)/i);
@@ -31,7 +24,7 @@ export function batteryElectrical(items: ReportItems, hv: boolean) {
   const dischargeA = positive(Number(continuousPart.match(/\d+(?:\.\d+)?\s*\/\s*(\d+(?:\.\d+)?)/)?.[1] ?? 0)) ?? chargeA;
   const maxLine = specValue(specs, /اعلى تيار|أعلى تيار|الحد الأقصى.*تيار|تيار.*الحد الأقصى|maximum.*current|max.*current/i);
   const maxA = positive(numbers(maxLine.split(/الحد الأقصى|maximum|max\b/i).at(-1) ?? "")[0]);
-  return { nominal, bankV, dod: dod && dod <= 100 ? dod : undefined, rate, chargeA, dischargeA, maxA };
+  return { nominal, bankV, count, dod: dod && dod <= 100 ? dod : undefined, rate, chargeA, dischargeA, maxA };
 }
 export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const d = design(spec, items.battery?.qty);
@@ -77,11 +70,11 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const inverterRows = [items.inverter?.model ?? "—", `${spec.invCount} x ${spec.kw} kW`, `PV: ${compare(d.kwp, maxPv, "kWp")}`, `MPPT: ${tracks.filter((t) => t.strings).length}/${tracks.length || "—"}`, `Str: ${plan.strings}/${limits ? limits.inputs.reduce((a, b) => a + b, 0) * spec.invCount : "—"}`, `Voc: ${compare(plan.per * panelVoc, limits?.vdc, "V")}`, ...(worst ? [`Imp: ${compare(worst.amps, worst.max, "A")} (Inv ${worst.unit} / MPPT ${worst.mppt})`] : []), `Iac~: ${compact(acI)} A @ ${acV} V`];
   const value = (n: number | undefined) => n ? compact(n) : "—";
   const batteryRows = [items.battery?.model ?? "—", `${d.batCount} x ${compact(d.batModule)} = ${compact(spec.batKwh)} kWh`,
-    `Vmod / Vbank: ${value(battery.nominal)} / ${value(batV)} V`,
+    hv ? `Vbat / Vbank: ${value(battery.nominal)} / ${value(batV)} V` : `Vbat: ${value(battery.nominal)} V`,
     `DoD: ${value(battery.dod)}%`,
     ...(battery.rate ? [`C-rate: ${compact(battery.rate)}C`] : []),
-    `Ichg / Idis: ${value(battery.chargeA)} / ${value(battery.dischargeA)} A`,
-    ...(battery.maxA ? [`Imax: ${compact(battery.maxA)} A`] : []),
+    `Ichg / Idis: ${value(battery.chargeA)} / ${value(battery.dischargeA)} A${!hv && battery.count && battery.chargeA ? ` (Total: ${compact(battery.chargeA * battery.count)} / ${compact((battery.dischargeA ?? battery.chargeA) * battery.count)} A)` : ""}`,
+    ...(battery.maxA ? [`Imax: ${compact(battery.maxA)} A${!hv && battery.count ? ` (Total: ${compact(battery.maxA * battery.count)} A)` : ""}`] : []),
     ...(batCurrent ? [`Idc~: ${compare(batCurrent, invBatMax ? invBatMax * spec.invCount : undefined, "A")}`] : [])];
   const acRatingA = acRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
   const dcRatingA = dcRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
