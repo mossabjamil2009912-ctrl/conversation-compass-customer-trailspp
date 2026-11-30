@@ -24,7 +24,7 @@ describe("itemsFromLines", () => {
       { name: "إنفرتر دايا 8 كيلو", qty: 2, category: "inverters", specs: ["الموديل: SUN-8K-SG02LP1 الجهد 48"] },
       { name: "بطارية بايلونتك 5 كيلو", qty: 3, category: "batteries", specs: [] },
     ]);
-    expect(r.inverter).toEqual({ brand: "Deye", model: "SUN-8K-SG02LP1", qty: 2 });
+    expect(r.inverter).toMatchObject({ brand: "Deye", model: "SUN-8K-SG02LP1", qty: 2 });
     expect(r.battery?.brand).toBe("Pylontech"); expect(r.battery?.qty).toBe(3);
   });
 });

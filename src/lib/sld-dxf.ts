@@ -1,18 +1,21 @@
 // AutoCAD DXF (R12) of the single-line diagram, layered like the ACTES reference app.
 import type { SystemSpec } from "@/lib/pvsyst-calc";
-import { design, PANEL } from "@/lib/sld-calc";
+import type { ReportItems } from "@/lib/report-items";
+import { sldData, compact } from "@/lib/sld-data";
+import { gridSymbol, loadSymbol } from "@/lib/sld-symbols";
 
 const LAYERS: [string, number][] = [["SLD-POWER-DC", 1], ["SLD-POWER-AC", 5], ["SLD-EARTHING", 3], ["SLD-COMM", 6], ["SLD-SYMBOLS", 7], ["SLD-ANNOTATIONS", 8], ["SLD-TITLEBLOCK", 7]];
 const f = (v: number) => (Math.round(v * 1000) / 1000).toFixed(3);
 
-export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number): string {
-  const d = design(spec, batQty);
+export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number, items: ReportItems = {}): string {
+  const q = sldData(spec, { ...items, ...(items.battery ? { battery: { ...items.battery, qty: batQty ?? items.battery.qty } } : {}) });
+  const { d, plan } = q;
   const o: string[] = [];
   const p = (c: number | string, v: number | string) => o.push(String(c), String(v));
   const ln = (L: string, x1: number, y1: number, x2: number, y2: number) => { p(0, "LINE"); p(8, L); p(10, f(x1)); p(20, f(y1)); p(30, "0.0"); p(11, f(x2)); p(21, f(y2)); p(31, "0.0"); };
   const rect = (L: string, x: number, y: number, w: number, h: number) => { ln(L, x, y, x + w, y); ln(L, x + w, y, x + w, y + h); ln(L, x + w, y + h, x, y + h); ln(L, x, y + h, x, y); };
-  const tx = (L: string, x: number, y: number, h: number, s: string) => { const t = s.replace(/[^\x20-\x7E]/g, "").trim(); if (!t) return; p(0, "TEXT"); p(8, L); p(10, f(x)); p(20, f(y)); p(30, "0.0"); p(40, f(h)); p(1, t); };
-  const block = (x: number, y: number, w: number, h: number, title: string, lines: string[]) => { rect("SLD-SYMBOLS", x, y, w, h); ln("SLD-SYMBOLS", x, y + h - 7, x + w, y + h - 7); tx("SLD-SYMBOLS", x + 2.5, y + h - 5.4, 3.2, title); lines.forEach((s, i) => tx("SLD-ANNOTATIONS", x + 2.5, y + h - 13 - i * 5, 2.6, s)); };
+  const tx = (L: string, x: number, y: number, h: number, s: string) => { const t = s.replace(/—/g, "-").replace(/×/g, "x").replace(/[^\x20-\x7E]/g, "").trim(); if (!t) return; p(0, "TEXT"); p(8, L); p(10, f(x)); p(20, f(y)); p(30, "0.0"); p(40, f(h)); p(1, t); };
+  const block = (x: number, y: number, w: number, h: number, title: string, lines: string[]) => { rect("SLD-SYMBOLS", x, y, w, h); ln("SLD-SYMBOLS", x, y + h - 7, x + w, y + h - 7); tx("SLD-SYMBOLS", x + 2.5, y + h - 5.4, 3.2, title); lines.forEach((s, i) => tx("SLD-ANNOTATIONS", x + 2.5, y + h - 13 - i * 5, Math.min(2.6, (w - 5) / Math.max(1, s.length * 0.65)), s)); };
 
   p(0, "SECTION"); p(2, "HEADER"); p(9, "$ACADVER"); p(1, "AC1009"); p(9, "$INSUNITS"); p(70, 4); p(0, "ENDSEC");
   p(0, "SECTION"); p(2, "TABLES"); p(0, "TABLE"); p(2, "LAYER"); p(70, LAYERS.length);
@@ -20,20 +23,28 @@ export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number): st
   p(0, "ENDTAB"); p(0, "ENDSEC"); p(0, "SECTION"); p(2, "ENTITIES");
 
   rect("SLD-TITLEBLOCK", 5, 5, 410, 287);
-  const strH = Math.min(30, 200 / Math.max(1, d.strings));
-  for (let s = 0; s < d.strings; s++) {
-    const y = 250 - s * strH;
-    block(15, y - 18, 70, 22, `PV STRING ${s + 1}`, [`${d.perString} x ${PANEL.w}W`, `Voc ${d.voc}V`]);
-    ln("SLD-POWER-DC", 85, y - 7, 150, y - 7); ln("SLD-POWER-DC", 150, y - 7, 150, 150);
+  const shown = Math.min(6, plan.strings);
+  for (let s = 0; s < shown; s++) {
+    const conn = plan.connections[s]; if (!conn) continue;
+    const y = 250 - s * 27;
+    block(15, y - 18, 65, 22, `PV S${s + 1}`, [`${conn.panels} x ${d.panelW} Wp`, `I${conn.inverter}/M${conn.mppt}`]);
+    ln("SLD-POWER-DC", 80, y - 7, 94, y - 7); ln("SLD-POWER-DC", 94, y - 7, 94, 200);
   }
-  block(150, 120, 70, 40, `INVERTER ${d.kw}kW x${d.invCount}`, [d.three ? "3-Phase" : "1-Phase", `MPPT ${d.mppt.min}-${d.mppt.max}V`, `${d.strMm2} mm2 DC`]);
-  if (d.batCount) { block(150, 40, 70, 35, "BATTERY", [`${d.batCount} x ${d.batModule} kWh`, `${d.batV}V / ${d.batI}A`, `Breaker ${d.batBreaker}A`]); ln("SLD-POWER-DC", 185, 75, 185, 120); }
-  ln("SLD-POWER-AC", 220, 140, 260, 140);
-  block(260, 120, 60, 40, "AC BOARD", [`MCB ${d.acBreaker}A`, `${d.acMm2} mm2`, `CT ${d.ct}A`]);
-  ln("SLD-POWER-AC", 320, 150, 350, 150); ln("SLD-POWER-AC", 320, 130, 350, 130);
-  block(350, 145, 55, 20, "GRID", []); block(350, 115, 55, 20, "LOADS", []);
-  ln("SLD-EARTHING", 185, 120, 185, 105); ln("SLD-EARTHING", 180, 105, 190, 105); tx("SLD-EARTHING", 192, 104, 2.5, "PE");
-  ln("SLD-COMM", 220, 155, 260, 155); tx("SLD-COMM", 225, 157, 2.2, "RS485 / CT");
+  if (plan.strings > shown) tx("SLD-ANNOTATIONS", 15, 70, 3, `+${plan.strings - shown} Str`);
+  if (q.dc.length) { block(102, 172, 76, 85, "DC Protection Board", q.dcRows); ln("SLD-POWER-DC", 94, 200, 102, 200); ln("SLD-POWER-DC", 178, 200, 190, 200); }
+  else ln("SLD-POWER-DC", 94, 200, 190, 200);
+  block(190, 170, 85, 87, q.inverterTitle, q.inverterRows);
+  if (items.battery && d.batCount) { block(102, 60, 85, 55, q.batteryTitle, q.batteryRows); ln("SLD-POWER-DC", 187, 87, 225, 87); ln("SLD-POWER-DC", 225, 87, 225, 170); }
+  ln("SLD-POWER-AC", 275, 220, 286, 220);
+  if (q.ac.length) block(286, 185, 70, 65, "AC Protection Board", q.acRows);
+  ln("SLD-POWER-AC", q.ac.length ? 356 : 286, 220, 375, 220);
+  for (const [x1, y1, x2, y2] of gridSymbol(392, 0, 0.45)) ln("SLD-SYMBOLS", x1, 247 - y1, x2, 247 - y2);
+  tx("SLD-ANNOTATIONS", 384, 205, 4, "Grid");
+  ln("SLD-POWER-AC", 275, 180, 282, 180); ln("SLD-POWER-AC", 282, 180, 282, 120); ln("SLD-POWER-AC", 282, 120, 376, 120);
+  for (const [x1, y1, x2, y2] of loadSymbol(392, 0, 0.45)) ln("SLD-SYMBOLS", x1, 138 - y1, x2, 138 - y2);
+  tx("SLD-ANNOTATIONS", 384, 98, 4, "Load");
+  if (q.grounded) { ln("SLD-EARTHING", 20, 43, 405, 43); tx("SLD-EARTHING", 20, 46, 3, "PE"); }
+  tx("SLD-ANNOTATIONS", 190, 265, 2.6, "Used / Limit | ~ Calculated | - Unspecified");
   tx("SLD-TITLEBLOCK", 12, 15, 4, `ACTES - SINGLE LINE DIAGRAM - ${name}`);
   tx("SLD-TITLEBLOCK", 12, 9, 2.6, `${d.kwp.toFixed(2)} kWp | ${d.panels} panels | ${d.strings} strings`);
   p(0, "ENDSEC"); p(0, "EOF");

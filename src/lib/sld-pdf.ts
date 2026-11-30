@@ -1,11 +1,9 @@
 // Draws the single-line diagram PDF (dark navy layout, same colours as the ACTES reference SLD).
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { SANS_B64 } from "@/lib/report-assets/sans-regular";
 import { SANS_BOLD_B64 } from "@/lib/report-assets/sans-bold";
-import { FONT_B64 } from "@/lib/report-assets/font";
 import { LOGO_B64 } from "@/lib/report-assets/logo";
-import { shapeArabic } from "@/lib/arabic-shape";
 import type { ReportItems } from "@/lib/report-items";
 import type { SystemSpec } from "@/lib/pvsyst-calc";
 import { sldData, compact } from "@/lib/sld-data";
@@ -18,8 +16,6 @@ const BG = hex("#0B2545"), BOXBG = hex("#0E2B50"), HEAD = hex("#1B3A66");
 const DC = hex("#F08A80"), AC = hex("#7FA8F5"), COM = hex("#C79BF2"), EARTH = hex("#7EE07E"), YEL = hex("#F5C518");
 const WHITE = hex("#FFFFFF"), MUTED = hex("#B9C6DA"), OKBG = hex("#123D3A"), OK = hex("#55E07A");
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const f1 = (n: number, d = 2) => n.toFixed(d);
-
 type C = { p: PDFPage; f: PDFFont; b: PDFFont };
 // pdf-lib y is bottom-up; we work top-down with Y().
 const Y = (y: number) => H - y;
@@ -40,12 +36,6 @@ function box(c: C, x: number, y: number, w: number, h: number, title: string, li
   const gap = Math.min(12, (h - 27) / Math.max(1, lines.length - 1));
   lines.forEach((s, i) => t(c, s, x + 6, y + 25 + i * gap, fit(s, 7, c.f)));
 
-}
-function badge(c: C, x: number, y: number, pct: number, limit: number) {
-  const ok = pct <= limit;
-  c.p.drawRectangle({ x, y: Y(y + 9), width: 72, height: 12, color: OKBG, borderColor: ok ? OK : DC, borderWidth: 1 });
-  dot(c, x + 7, y + 3, ok ? OK : DC, 2.2);
-  t(c, `V drop ${f1(pct)}% ${ok ? "OK" : "HIGH"}`, x + 13, y + 6, 6.5, ok ? OK : DC, true);
 }
 function panelIcon(c: C, x: number, y: number) {
   for (let k = 0; k < 3; k++) {
@@ -106,13 +96,13 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   else t(c, `Iac~: ${compact(q.acI)} A`, 755, 145, 7, MUTED);
   if (q.rcds.length && !q.ac.length) t(c, q.acRows.filter((s) => s.startsWith("RCD:")).join(" · "), 755, 175, 6, MUTED);
   if (q.spdAc.length && !q.ac.length) t(c, q.acRows.filter((s) => s.startsWith("SPD:")).join(" · "), 755, 190, 6, MUTED);
-  line(c, end, 156, 1142, 156, AC);
+  line(c, end, 156, 1159, 156, AC);
   if (q.meter) { c.p.drawCircle({ x: 1050, y: Y(156), size: 12, borderColor: AC, borderWidth: 1.2 }); t(c, "kWh", 1050, 159, 6, AC, true, "c"); t(c, "Meter", 1050, 136, 7, AC, true, "c"); }
   const vtxt = `${spec.three ? "400/230" : "230"} V · 50 Hz`;
   for (const seg of gridSymbol(1180, 90)) line(c, ...seg, AC, 1.5);
   t(c, "Grid", 1180, 179, 11, AC, true, "c"); t(c, vtxt, 1180, 193, 7, MUTED, false, "c");
   // EPS is an inverter output, not an assumed extra protection board.
-  line(c, ix + iw, 212, 708, 212, AC); line(c, 708, 212, 708, 298, AC); line(c, 708, 298, 1145, 298, AC);
+  line(c, ix + iw, 212, 708, 212, AC); line(c, 708, 212, 708, 298, AC); line(c, 708, 298, 1152, 298, AC);
   t(c, "EPS", 714, 254, 7, AC);
   const eps = (items.equipment ?? []).filter((l) => /EPS|backup/i.test(l.name));
   if (eps.length) box(c, 750, 265, 188, 68, "EPS Backup Board", eps.map((l) => `${l.qty} x ${(l.specs ?? []).find((s) => /MCB|RCD|A\b/i.test(s)) ?? "—"}`), AC);

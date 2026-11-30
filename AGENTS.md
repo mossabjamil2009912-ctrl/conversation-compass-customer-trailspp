@@ -69,3 +69,4 @@ use the editor.
 - Keep accessory scaling in auto-rules and its bot port for parity.
 
 - User-mode quote = bot-order wizard (`uQuote`/`uBat`/`uBack` in QuoteBuilder).
+- SLD: share quote data and vector geometry across PDF/DXF.

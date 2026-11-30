@@ -32,13 +32,13 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const equipment = (items.equipment ?? []).filter((l) => l.qty > 0);
   const has = (l: QuoteLine, re: RegExp) => re.test([l.name, ...(l.specs ?? [])].join(" "));
   const dc = equipment.filter((l) => l.category === "dc_boxes");
-  const ac = equipment.filter((l) => /لوحة حماية|حماية كهرباء|AC.*(?:board|panel)/i.test(l.name) || l.category === "ac_panels");
+  const ac = equipment.filter((l) => /لوحة حماية|حماية كهرباء|AC.*(?:board|panel)/i.test(l.name) || /^(ac_panel|ac_panels|combiner_panels)$/.test(l.category ?? ""));
   const spds = equipment.filter((l) => l.category !== "lightning" && has(l, /\bSPD\b|surge|مانع(?:ات)?\s*(?:ال)?صواعق/i));
   const spdDc = spds.filter((l) => l.category === "dc_boxes" || has(l, /\bDC\b|تيار مستمر/i));
   const spdAc = spds.filter((l) => !spdDc.includes(l) && has(l, /\bAC\b|تيار متردد/i));
   const rcds = equipment.filter((l) => has(l, /\b(?:RCD|RCCB|ELCB)\b|تفاضلي/i));
   const dcCapacity = dc.reduce((a, l) => a + l.qty * (numbers(specValue(l.specs ?? [], /عدد المجموعات|خط دخول|inputs/i))[0] ?? 0), 0);
-  const rating = (ls: QuoteLine[], re: RegExp) => ls.flatMap((l) => (l.specs ?? []).filter((s) => re.test(s)));
+  const rating = (ls: QuoteLine[], re: RegExp) => [...new Set(ls.flatMap((l) => (l.specs ?? []).filter((s) => re.test(s))))];
   const dcRatings = rating(dc, /\bMCB\b|\bMCCB\b/i);
   const acRatings = rating(ac, /\bMCB\b|\bMCCB\b|\b\d+\s*A\b/i);
   const ascii = (s: string) => s.replace(/[^\x20-\x7e]/g, " ").replace(/\s+/g, " ").trim();
@@ -49,10 +49,12 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const acI = spec.kw * spec.invCount * 1000 / (spec.three ? Math.sqrt(3) * acV : acV);
   const inverterRows = [items.inverter?.model ?? "—", `${spec.invCount} x ${spec.kw} kW`, `PV: ${compare(d.kwp, maxPv, "kWp")}`, `MPPT: ${tracks.filter((t) => t.strings).length}/${tracks.length || "—"}`, `Str: ${plan.strings}/${limits ? limits.inputs.reduce((a, b) => a + b, 0) * spec.invCount : "—"}`, `Voc: ${compare(plan.per * panelVoc, limits?.vdc, "V")}`, ...(worst ? [`Imp: ${compare(worst.amps, worst.max, "A")} (I${worst.unit}/M${worst.mppt})`] : []), `Iac~: ${compact(acI)} A @ ${acV} V`];
   const batteryRows = [items.battery?.model ?? "—", `${d.batCount} x ${compact(d.batModule)} = ${compact(spec.batKwh)} kWh`, ...(batV ? [`Vdc: ${compact(batV)} V`] : []), ...(batCurrent ? [`Idc~: ${compare(batCurrent, invBatMax ? invBatMax * spec.invCount : undefined, "A")}`] : [])];
-  const dcRows = [`Str: ${compare(plan.strings, dcCapacity || undefined)}`, ...dcRatings.map(ascii), ...protection(spdDc, "SPD")];
-  const acRows = [`Iac~: ${compact(acI)} A`, ...acRatings.map(ascii), ...protection(spdAc, "SPD"), ...protection(rcds, "RCD")];
+  const acRatingA = acRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
+  const dcRatingA = dcRatings.map((s) => Number(s.match(/(\d+)\s*A\b/i)?.[1] ?? 0)).filter((n) => n > 0);
+  const dcRows = [`Str: ${compare(plan.strings, dcCapacity || undefined)}`, ...(dcRatingA.length ? [`Imp: ${compare(panelImp, Math.min(...dcRatingA), "A")}`] : []), ...dcRatings.map((s) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1")), ...protection(spdDc, "SPD")];
+  const acRows = [`Iac~: ${compare(acI, acRatingA.length ? Math.max(...acRatingA) : undefined, "A")}`, ...acRatings.map((s) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1")), ...protection(spdAc, "SPD"), ...protection(rcds, "RCD")];
   return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, dc, ac, spdDc, spdAc, rcds, dcCapacity,
-    inverterTitle: `${items.inverter?.brand || "PV"} Inverter (${spec.three ? "3PH" : "1PH"})`, batteryTitle: `BAT-${items.battery?.brand || "None"}`,
+    inverterTitle: `${items.inverter?.brand || "PV"} Inverter (${spec.three ? "3PH" : "1PH"})`, batteryTitle: `BAT-${items.battery ? items.battery.brand || "—" : "None"}`,
     grounded: equipment.some((l) => l.category === "grounding"), lightning: equipment.some((l) => l.category === "lightning"),
     meter: equipment.some((l) => has(l, /عداد|smart meter|\bCT\b/i)),
   };

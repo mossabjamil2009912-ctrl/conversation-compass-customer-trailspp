@@ -14,3 +14,5 @@
 - Extra quote bundles (grounding/lightning/panel mounts): `extra-bundles.ts`, offered only for HV or 20 kW inverters as the last step before the quote; base qty in `catalog_items.auto_rules = {base_qty}` (object, so it never auto-adds), ×1/×2/×4 by inverter count, mounts = panel count; bot port `ACTES_EXTRAS` (steps `ext_ask`/`ext_mount_ask`, choice kept in workflow static data `actes_extras`, base_qty sent in bot-catalog ITEMS) — change together.
 - `loginAccess`: user mode needs no password, only admin is checked — owner's choice.
 - Day/night ratio (bot `ACTES_DN_LATE`): for equation-sized systems it is asked after the inverter pick and before storage (`szApply` → `day_night` with `P:late`), mirroring QuoteBuilder `dnLate`/`pendPick` — change together.
+
+- SLD PDF/DXF use shared quote-derived comparisons and vector symbols; preserve unknown limits and require positive quote quantities for optional protection, so neither output invents equipment.
