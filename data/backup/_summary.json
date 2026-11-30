@@ -1,5 +1,5 @@
 {
- "exported_at": "2026-11-30T04:14:55.750Z",
+ "exported_at": "2026-11-30T04:26:03.391Z",
  "rows": {
   "app_settings": 5,
   "bot_texts": 26,
@@ -11,14 +11,14 @@
   "catalog_profiles": 64,
   "preset_reports": 0,
   "customers": 79,
-  "messages": 4482,
+  "messages": 4500,
   "quotes": 3,
   "orders": 3,
   "orders_legacy": 21,
   "support_tickets": 9,
   "report_requests": 3,
   "notifications": 47,
-  "bot_button_locks": 912,
+  "bot_button_locks": 926,
   "acts_engineers": 14,
   "acts_service_requests": 1,
   "acts_reviews": 0,
