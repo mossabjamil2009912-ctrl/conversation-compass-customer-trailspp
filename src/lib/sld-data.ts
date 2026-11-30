@@ -1,12 +1,36 @@
 // Quote-derived SLD values; calculated design currents are not live measurements.
 import { F, electricalLayout, type Formulas } from "@/lib/formulas";
-import { design } from "@/lib/sld-calc";
+import { design, cable } from "@/lib/sld-calc";
 import type { SystemSpec } from "@/lib/pvsyst-calc";
 import type { ReportItems, QuoteLine } from "@/lib/report-items";
 
 export const compact = (n: number) => String(Math.round(n * 100) / 100);
 const numbers = (s: string) => (s.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 const specValue = (specs: string[], re: RegExp) => specs.find((s) => re.test(s)) ?? "";
+// Cable size from a quote line name: "3×10" (cores×mm²) or "2.5*2" (either order); cores = the smaller integer.
+export function cableSection(name: string): { cores: number; mm2: number } | undefined {
+  const m = name.match(/(\d+(?:\.\d+)?)\s*[×x*]\s*(\d+(?:\.\d+)?)/i);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]);
+    const aCore = Number.isInteger(a) && (a <= b || !Number.isInteger(b));
+    return aCore ? { cores: a, mm2: b } : { cores: b, mm2: a };
+  }
+  const single = name.match(/مفرد\s*(\d+(?:\.\d+)?)\s*مم|(\d+(?:\.\d+)?)\s*(?:مم|mm)/i);
+  return single ? { cores: 1, mm2: Number(single[1] ?? single[2]) } : undefined;
+}
+// Only three cables are labelled on the SLD (owner's choice): PV→DC board, inverter→EPS board, earthing sub/main.
+export function sldCables(equipment: QuoteLine[], pvAmps: number, acAmps: number, three: boolean) {
+  const fmt = (kind: string, c: { cores: number; mm2: number }, calc = false) => `${kind} ${c.cores}×${compact(c.mm2)} mm²${calc ? " ~" : ""}`;
+  const pvLine = equipment.find((l) => l.category === "cables" && /DC|1500|مفرد|مجلفن/i.test(l.name) && cableSection(l.name));
+  const acLine = equipment.find((l) => l.category === "ac_cables" && cableSection(l.name));
+  const gnd = equipment.filter((l) => l.category === "grounding" && /كابل|cable/i.test(l.name)).map((l) => cableSection(l.name)).filter((c): c is { cores: number; mm2: number } => !!c).sort((a, b) => a.mm2 - b.mm2);
+  return {
+    pv: pvLine ? fmt("PV", cableSection(pvLine.name)!) : fmt("PV", { cores: 1, mm2: Math.max(6, cable(pvAmps)) }, true),
+    eps: acLine ? fmt("AC", cableSection(acLine.name)!) : fmt("AC", { cores: three ? 4 : 3, mm2: cable(acAmps) }, true),
+    peSub: gnd.length > 1 ? fmt("PE", gnd[0]!) : undefined,
+    peMain: gnd.length ? fmt("PE", gnd[gnd.length - 1]!) : undefined,
+  };
+}
 // Electrical ratings are catalog values, not sizing assumptions; a bank voltage needs a known connection.
 export function batteryElectrical(items: ReportItems, hv: boolean) {
   const battery = items.battery;
@@ -107,6 +131,7 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const epsRows = acOut.length || combiners.length ? [`Iac~: ${compare(acI, outMax.length ? Math.max(...outMax) : undefined, "A")}`, ...acOut.map((s) => `Out: ${brk(s)}`), ...sub, ...main.map((s) => `Main: ${brk(s)}`)] : [];
   return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, epsRows, dc, ac, combiners, spdDc, spdAc, rcds, dcCapacity,
     inverterTitle: `${items.inverter?.brand || "PV"} Inverter (${spec.three ? "3PH" : "1PH"})`, batteryTitle: `BAT-${items.battery ? items.battery.brand || "—" : "None"}`,
+    cables: sldCables(equipment, panelImp, acI, spec.three),
     grounded: equipment.some((l) => l.category === "grounding"), lightning: equipment.some((l) => l.category === "lightning"),
     meter: equipment.some((l) => has(l, /عداد|smart meter|\bCT\b/i)),
   };

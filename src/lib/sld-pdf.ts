@@ -77,8 +77,9 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   if (q.dc.length) {
     box(c, 250, 88, 175, 152, "DC Protection Board", q.dcRows, DC);
     line(c, 228, 156, 250, 156, DC);
+    t(c, q.cables.pv, 200, 150, 6, DC, false);
     line(c, 425, 156, ix, 156, DC);
-  } else line(c, 228, 156, ix, 156, DC);
+  } else { line(c, 228, 156, ix, 156, DC); t(c, q.cables.pv, 240, 150, 6, DC); }
   box(c, ix, iy, iw, ih, q.inverterTitle, q.inverterRows, AC);
   // Battery is present only when actually quoted; no invented DC breaker or BMS connection.
   if (items.battery && d.batCount) {
@@ -104,6 +105,7 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   // EPS is an inverter output, not an assumed extra protection board.
   line(c, ix + iw, 212, 708, 212, AC); line(c, 708, 212, 708, 298, AC); line(c, 708, 298, 1152, 298, AC);
   t(c, "EPS", 714, 254, 7, AC);
+  t(c, q.cables.eps, ix + iw + 4, 207, 6, AC);
   const eps = (items.equipment ?? []).filter((l) => /EPS|backup/i.test(l.name));
   if (q.epsRows.length) box(c, 750, 265, 188, Math.max(68, 30 + q.epsRows.length * 11), "EPS Backup Board", q.epsRows, AC);
   else if (eps.length) box(c, 750, 265, 188, 68, "EPS Backup Board", eps.map((l) => `${l.qty} x ${(l.specs ?? []).find((s) => /MCB|RCD|A\b/i.test(s)) ?? "—"}`), AC);
@@ -117,6 +119,8 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
     if (q.dc.length) taps.push([330, q.spdDc.length ? "DC + SPD" : "DC"]);
     if (q.ac.length) taps.push([844, q.spdAc.length ? "AC + SPD" : "AC"]);
     for (const [x, label] of taps) { line(c, x, ge - 15, x, ge, EARTH, 0.8, [2, 2]); t(c, label, x, ge + 14, 6, EARTH, false, "c"); }
+    if (q.cables.peSub) t(c, `Sub: ${q.cables.peSub}`, 120, ge - 5, 6, EARTH);
+    if (q.cables.peMain) t(c, `Main: ${q.cables.peMain}`, 1250, ge - 5, 6, EARTH, false, "r");
     line(c, 1260, ge, 1260, ge + 8, EARTH);
     [12, 8, 4].forEach((w, i) => line(c, 1260 - w, ge + 8 + i * 4, 1260 + w, ge + 8 + i * 4, EARTH));
   }

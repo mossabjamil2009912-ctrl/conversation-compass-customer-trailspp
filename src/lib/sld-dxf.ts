@@ -43,7 +43,8 @@ export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number, ite
   ln("SLD-POWER-AC", 275, 180, 282, 180); ln("SLD-POWER-AC", 282, 180, 282, 120); if (q.epsRows.length) { ln("SLD-POWER-AC", 282, 120, 300, 120); block(300, 97, 60, 45, "EPS Backup Board", q.epsRows); ln("SLD-POWER-AC", 360, 120, 376, 120); } else ln("SLD-POWER-AC", 282, 120, 376, 120);
   for (const [x1, y1, x2, y2] of loadSymbol(392, 0, 0.45)) ln("SLD-SYMBOLS", x1, 138 - y1, x2, 138 - y2);
   tx("SLD-ANNOTATIONS", 384, 98, 4, "Load");
-  if (q.grounded) { ln("SLD-EARTHING", 20, 43, 405, 43); tx("SLD-EARTHING", 20, 46, 3, "PE"); }
+  if (q.grounded) { ln("SLD-EARTHING", 20, 43, 405, 43); tx("SLD-EARTHING", 20, 46, 3, "PE"); if (q.cables.peSub) tx("SLD-ANNOTATIONS", 40, 46, 2.2, `Sub: ${q.cables.peSub}`); if (q.cables.peMain) tx("SLD-ANNOTATIONS", 330, 46, 2.2, `Main: ${q.cables.peMain}`); }
+  tx("SLD-ANNOTATIONS", 84, 203, 2, q.cables.pv); tx("SLD-ANNOTATIONS", 277, 183, 2, q.cables.eps);
   tx("SLD-ANNOTATIONS", 190, 265, 2.6, "Used / Limit | ~ Calculated | - Unspecified");
   tx("SLD-TITLEBLOCK", 12, 15, 4, `ACTES - SINGLE LINE DIAGRAM - ${name}`);
   tx("SLD-TITLEBLOCK", 12, 9, 2.6, `${d.kwp.toFixed(2)} kWp | ${d.panels} panels | ${d.strings} strings`);
