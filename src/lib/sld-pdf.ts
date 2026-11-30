@@ -8,7 +8,7 @@ import { LOGO_B64 } from "@/lib/report-assets/logo";
 import { shapeArabic } from "@/lib/arabic-shape";
 import type { ReportItems } from "@/lib/report-items";
 import type { SystemSpec } from "@/lib/pvsyst-calc";
-import { design, PANEL } from "@/lib/sld-calc";
+import { breaker, design, PANEL } from "@/lib/sld-calc";
 import { kwpText } from "@/lib/pvsyst-calc";
 
 const W = 1300, H = 460;
@@ -39,9 +39,9 @@ function box(c: C, x: number, y: number, w: number, h: number, title: string, li
 }
 function badge(c: C, x: number, y: number, pct: number, limit: number) {
   const ok = pct <= limit;
-  c.p.drawRectangle({ x, y: Y(y + 9), width: 52, height: 12, color: OKBG, borderColor: ok ? OK : DC, borderWidth: 1 });
+  c.p.drawRectangle({ x, y: Y(y + 9), width: 72, height: 12, color: OKBG, borderColor: ok ? OK : DC, borderWidth: 1 });
   dot(c, x + 7, y + 3, ok ? OK : DC, 2.2);
-  t(c, `${f1(pct)}% ${ok ? "OK" : "HIGH"}`, x + 13, y + 6, 6.5, ok ? OK : DC, true);
+  t(c, `V drop ${f1(pct)}% ${ok ? "OK" : "HIGH"}`, x + 13, y + 6, 6.5, ok ? OK : DC, true);
 }
 function panelIcon(c: C, x: number, y: number) {
   for (let k = 0; k < 3; k++) {
@@ -52,7 +52,7 @@ function panelIcon(c: C, x: number, y: number) {
 }
 
 export async function buildSld(name: string, spec: SystemSpec, when = new Date(), items: ReportItems = {}): Promise<Uint8Array> {
-  const d = design(spec);
+  const d = design(spec, items.battery?.qty);
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const p = doc.addPage([W, H]);
@@ -79,26 +79,25 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
     line(c, 104, y + 10, dcX, y + 10, DC, 1.2);
     t(c, "+", 110, y + 21, 6.5, DC, true); t(c, "–", 122, y + 21, 6.5, WHITE);
   }
-  badge(c, 196, 48 + Math.min(2, shown - 1) * 36 + 5, d.drops.string, 3);
+  badge(c, 180, 48 + Math.min(2, shown - 1) * 36 + 16, d.drops.string, 3);
   t(c, `typical — total ${d.strings} strings x ${d.perString} modules (${d.panels} modules)`, 28, 48 + shown * 36 + 6, 6, MUTED);
   line(c, dcX + 2, 52, dcX + 2, 48 + shown * 36 - 18, DC, 1.6);
-  box(c, dcX, dcY, dcW, dcH, "DC PROTECTION BOARD", items.dcBox?.length ? items.dcBox.slice(0, 5) : [`${d.strings} Way`, "As per quote"], AC);
-  for (let i = 0; i < 6; i++) c.p.drawRectangle({ x: dcX + dcW - 18, y: Y(70 + i * 30), width: 6, height: 14, borderColor: WHITE, borderWidth: 0.6 });
+  box(c, dcX, dcY, dcW, dcH, "DC PROTECTION BOARD", items.dcBox?.length ? items.dcBox.slice(0, 5) : [`${d.strings} string inputs`, ...Array.from({ length: shown }, (_, i) => `S${i + 1}: DC MCB 2P ${d.three ? 1000 : 600}V ${breaker(PANEL.imp * 1.25)}A`)], AC);
+  for (let i = 0; i < shown; i++) c.p.drawRectangle({ x: dcX + dcW - 14, y: Y(48 + i * 36 + 31), width: 6, height: 14, borderColor: WHITE, borderWidth: 0.6 });
 
   // ---- Battery
-  const bx = 185, by = 252;
+  const bx = 185, by = 272;
   box(c, bx, by, 152, 55, "BATTERY BANK", d.batCount ? [`${d.batCount} x ${d.batModule} kWh = ${d.batKwh} kWh`, `Nominal ${d.batV} V DC`, `Max current ≈ ${d.batI} A`.replace("≈", "~")] : ["No battery"], DC);
   t(c, items.battery?.model ? `${items.battery.brand} ${items.battery.model}${items.battery.qty > 1 ? " x " + items.battery.qty : ""}` : "", 28, by + 52, 6, MUTED);
 
   // ---- Inverter
-  const ix = 466, iy = 114, iw = 150, ih = 76;
+  const ix = 466, iy = 114, iw = 150, ih = 86;
   t(c, `STRING CHECK: Voc ${d.voc} V within ${d.mppt.min}–${d.mppt.max} V`, ix + iw / 2 - 10, 104, 6, d.vocOk ? MUTED : DC, false, "c");
-  box(c, ix, iy, iw, ih, `PV INVERTER — ${ph}`, [`${d.invCount} x ${d.kw} kW = ${d.totalKw} kW`, `MPPT inputs: ${d.mpptInputs}`, `MPPT: ${d.mppt.min}–${d.mppt.max} V`, `BAT port: ${d.batV} V DC`], AC);
-  t(c, items.inverter ? `${items.inverter.brand} ${items.inverter.model}`.trim() : `${d.kw}K ${ph} Hybrid`, ix + iw / 2, iy + ih + 10, 6.5, MUTED, false, "c");
+  box(c, ix, iy, iw, ih, `PV INVERTER — ${ph}`, [items.inverter ? `${items.inverter.brand} ${items.inverter.model}`.trim() : `${d.kw}K ${ph} Hybrid`, `${d.invCount} x ${d.kw} kW = ${d.totalKw} kW`, `MPPT inputs: ${d.mpptInputs}`, `MPPT: ${d.mppt.min}–${d.mppt.max} V`, `BAT port: ${d.batV} V DC`], AC);
   d.mpptMap.forEach((ids, i) => {
     const y = 140 + i * 8;
     line(c, dcX + dcW, y, ix, y, DC, 1.2); dot(c, dcX + dcW, y, DC, 1.8);
-    t(c, `MPPT ${i + 1} — ${ids.length} STR${ids.length ? ` (${ids.map((n) => "S" + n).join(", ")})` : ""}`.slice(0, 42), dcX + dcW + 4, y - 1.5, 5, DC, true);
+    t(c, (ids.length ? `MPPT ${i + 1} — ${ids.length} STR (${ids.map((n) => "S" + n).join(", ")})` : `MPPT ${i + 1} — spare`).slice(0, 42), dcX + dcW + 4, y - 2.5, 5.5, DC, true);
   });
   t(c, "DC IN", ix - 4, 140 + d.mpptInputs * 8 + 6, 6, DC, false, "r");
   badge(c, 392, 200, d.drops.dcIn, 3);
@@ -106,7 +105,7 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   const bus = ix + 120;
   line(c, bx + 152, by + 25, bus, by + 25, DC, 1.4); line(c, bus, iy + ih, bus, by + 25, DC, 1.4);
   dot(c, bus, iy + ih, DC); dot(c, bus, by + 25, DC);
-  t(c, "BAT", bus - 22, 240, 6.5, DC); t(c, "W3", bus - 22, 268, 7, DC, true);
+  t(c, "BAT", bus + 4, 240, 6.5, DC); t(c, "W3", bus - 22, by + 20, 7, DC, true);
   t(c, `DC ${d.batBreaker} A 2P — 10 kA  ·  ${d.batMm2} mm²`, 390, by + 42, 6.5, MUTED);
   badge(c, 450, by + 58, d.drops.bat, 1.5);
 
@@ -114,7 +113,7 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   const ax = 690, ay = 108, aw = 128, ah = 86;
   t(c, "GRID OUT", ix + iw + 6, 116, 6, AC);
   line(c, ix + iw, 152, ax, 152, AC, 1.4); dot(c, ix + iw, 152, AC);
-  t(c, "W4", 652, 134, 7, AC, true); t(c, `L1 L2 L3 N · ${d.acMm2} mm²`, ix + iw + 4, 146, 5.5, MUTED);
+  t(c, "W4", 652, 134, 7, AC, true); t(c, `${d.three ? "L1 L2 L3 N PE" : "L N PE"} · ${d.acMm2} mm²`, ix + iw + 4, 146, 5.5, MUTED);
   if (items.rcd) { c.p.drawRectangle({ x: 660, y: Y(160), width: 14, height: 14, borderColor: AC, borderWidth: 1 }); t(c, "RCD-B", 667, 170, 5.5, AC, false, "c"); }
   box(c, ax, ay, aw, ah, "AC OUTPUT BOARD (GRID)", [`Main ${d.acBreaker} A ${d.three ? "4P" : "2P"} — IP54`, d.three ? "L1 / L2 / L3 / N / PE" : "L / N / PE", "Icu 15 kA", ...(items.rcd ? [`RCD Type B 30 mA ${d.three ? "4P" : "2P"}`] : []), ...(items.spd ? ["AC SPD Type 2"] : [])], AC);
   badge(c, 630, 176, d.drops.w4, 1.5);
@@ -123,18 +122,18 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
   line(c, ix + iw, 178, 630, 178, AC, 1.2); line(c, 630, 178, 630, ey + 20, AC, 1.2); line(c, 630, ey + 20, ax, ey + 20, AC, 1.2);
   t(c, "EPS / BACKUP", 636, 196, 6, AC); t(c, "COMM", bus + 28, 230, 6, COM);
   box(c, ax, ey, aw, 40, "EPS OUTPUT BOARD", [`MCB ${d.acBreaker} A${items.rcd ? " + RCD 30 mA" : ""}`, ...(items.spd ? ["AC SPD Type 2"] : [])], AC);
-  badge(c, 636, ey + 26, d.drops.eps, 1.5);
+  badge(c, ax + aw + 6, ey + 30, d.drops.eps, 1.5);
   // W5 -> meter -> grid
   const mx = 1050, gx = 1100;
-  line(c, ax + aw, 152, mx - 12, 152, AC, 1.4); t(c, "W5", 900, 134, 7, AC, true); t(c, "L1 L2 L3 N", 915, 146, 5.5, MUTED);
+  line(c, ax + aw, 152, mx - 12, 152, AC, 1.4); t(c, "W5", 900, 134, 7, AC, true); t(c, d.three ? "L1 L2 L3 N PE" : "L N PE", 915, 146, 5.5, MUTED);
   c.p.drawCircle({ x: mx, y: Y(152), size: 12, borderColor: AC, borderWidth: 1.2 }); t(c, "kWh", mx, 154, 6, AC, true, "c");
-  t(c, "SMART METER", mx, 132, 6, AC, true, "c"); t(c, `${d.three ? 3 : 1} x CT ${d.ct}/5 A`, mx, 176, 5.5, MUTED, false, "c");
+  t(c, "SMART METER", mx, 132, 6, AC, true, "c"); t(c, `${d.three ? 3 : 1} x CT ${d.ct}/5 A`, mx + 6, 180, 5.5, MUTED);
   line(c, mx + 12, 152, gx - 20, 152, AC, 1.4); line(c, gx - 20, 152, gx - 20, 110, AC, 1.4); line(c, gx - 20, 110, gx, 110, AC, 1.4);
   badge(c, 880, 170, d.drops.w5, 1.5);
   const vtxt = d.three ? "Three Phase 400/230 V — 50 Hz" : "Single Phase 230 V — 50 Hz";
   box(c, gx, 92, 180, 42, "UTILITY GRID", [vtxt], AC);
   line(c, ax + aw, ey + 20, gx, ey + 20, AC, 1.4); t(c, "W6 — EPS BACKUP", 850, ey + 14, 6.5, AC, true);
-  badge(c, 900, ey + 30, d.drops.w6, 1.5);
+  badge(c, 950, ey + 30, d.drops.w6, 1.5);
   box(c, gx, ey, 180, 42, "CRITICAL / BACKUP LOADS", [vtxt], AC);
 
   // ---- Communication

@@ -13,7 +13,8 @@ export const dropDC = (len: number, amps: number, mm2: number, volts: number) =>
 export const dropAC = (len: number, amps: number, mm2: number, three: boolean) =>
   three ? (Math.sqrt(3) * len * amps * RHO) / (mm2 * 400) * 100 : (2 * len * amps * RHO) / (mm2 * 230) * 100;
 
-export function design(s: SystemSpec) {
+/** batQty = real battery count from the quote; module size then follows the quote instead of a fixed 5/16 kWh guess. */
+export function design(s: SystemSpec, batQty?: number) {
   const three = s.three;
   const mppt = three ? { min: 200, max: 1000 } : { min: 120, max: 500 };
   const mpptInputs = s.kw <= 12 ? 2 : 4;
@@ -27,8 +28,9 @@ export function design(s: SystemSpec) {
   const kwp = (panels * panelW) / 1000;
   const totalKw = s.kw * s.invCount;
   const batV = three ? 512 : 51.2;
-  const batModule = three ? 16 : 5;
-  const batCount = s.batKwh > 0 ? Math.max(1, Math.round(s.batKwh / batModule)) : 0;
+  const guess = three ? 16 : 5;
+  const batCount = s.batKwh > 0 ? (batQty && batQty > 0 ? batQty : Math.max(1, Math.round(s.batKwh / guess))) : 0;
+  const batModule = batCount ? Math.round((batQty && batQty > 0 ? s.batKwh / batQty : guess) * 100) / 100 : guess;
   const batI = Math.round((totalKw * 1000) / batV);
   const acI = three ? (totalKw * 1000) / (Math.sqrt(3) * 400) : (totalKw * 1000) / 230;
   const acBreaker = breaker(acI);
@@ -51,7 +53,7 @@ export function design(s: SystemSpec) {
   });
   return {
     three, mppt, mpptInputs, strings, perString, panels, panelW, kwp, voc, vmp, vocOk: voc * COLD <= mppt.max && vmp >= mppt.min,
-    totalKw, invCount: s.invCount, kw: s.kw, batV, batModule, batCount, batKwh: batCount * batModule, batI, batBreaker, batMm2,
+    totalKw, invCount: s.invCount, kw: s.kw, batV, batModule, batCount, batKwh: Math.round(batCount * batModule * 100) / 100, batI, batBreaker, batMm2,
     acI: Math.round(acI), acBreaker, acMm2, strMm2, drops, mpptMap, ct: acBreaker <= 100 ? 100 : acBreaker <= 200 ? 200 : 400,
   };
 }

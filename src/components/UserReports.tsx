@@ -54,7 +54,7 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
   });
   const sld = () => run(async () => {
     const { buildSld } = await import("@/lib/sld-pdf"); const { buildSldDxf } = await import("@/lib/sld-dxf");
-    pdfView("مخطط SLD", await buildSld(who, spec!, new Date(), items), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, spec!) });
+    pdfView("مخطط SLD", await buildSld(who, spec!, new Date(), items), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, spec!, items.battery?.qty) });
   });
   const feas = () => run(async () => {
     const r = Number(digits(rate)); if (!(r > 0)) throw new Error("أدخل سعر صرف الدولار");

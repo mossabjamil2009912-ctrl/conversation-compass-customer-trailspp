@@ -5,8 +5,8 @@ import { design, PANEL } from "@/lib/sld-calc";
 const LAYERS: [string, number][] = [["SLD-POWER-DC", 1], ["SLD-POWER-AC", 5], ["SLD-EARTHING", 3], ["SLD-COMM", 6], ["SLD-SYMBOLS", 7], ["SLD-ANNOTATIONS", 8], ["SLD-TITLEBLOCK", 7]];
 const f = (v: number) => (Math.round(v * 1000) / 1000).toFixed(3);
 
-export function buildSldDxf(name: string, spec: SystemSpec): string {
-  const d = design(spec);
+export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number): string {
+  const d = design(spec, batQty);
   const o: string[] = [];
   const p = (c: number | string, v: number | string) => o.push(String(c), String(v));
   const ln = (L: string, x1: number, y1: number, x2: number, y2: number) => { p(0, "LINE"); p(8, L); p(10, f(x1)); p(20, f(y1)); p(30, "0.0"); p(11, f(x2)); p(21, f(y2)); p(31, "0.0"); };
