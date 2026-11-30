@@ -41040,6 +41040,18 @@
   "mime": null
  },
  {
+  "id": "1e866776-a4b0-40e1-bad1-d52bc90dfdd4",
+  "customer_id": "1ddaa40a-882a-4340-b07d-804e6e9995bb",
+  "direction": "bot",
+  "kind": "document",
+  "text": "📄 المواصفات الفنية: ألواح سنتك 720 وات بوجهين N-Type TopCon",
+  "created_at": "2026-11-28T15:14:45.048+00:00",
+  "file_name": "Suntech_720W_AR.pdf",
+  "media_id": null,
+  "media_url": "https://conversation-compass-customer-trails.lovable.app/datasheets/suntech-stp720s-d66-nsh.pdf",
+  "mime": "application/pdf"
+ },
+ {
   "id": "23d5866d-6613-4b2b-9f23-50d431f90509",
   "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
   "direction": "bot",
@@ -41226,6 +41238,18 @@
   "kind": "text",
   "text": "أكتس لأنظمة الطاقة وحلولها\n━━━━━━━━━━━━━━━━━━━━\nأختر نظام تخزين الطاقة\n━━━━━━━━━━━━━━━━━━━━\n\nأرسل 00 للعودة خطوة\n🔘 راكات Hithium 112S  🔘 راكات Pylontech M1  🔘 كبائن",
   "created_at": "2026-10-17T13:07:26.861+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
+  "id": "2d0c9c05-9b0e-4311-82d4-396cfffb896f",
+  "customer_id": "80f1b05e-dc3c-42ae-a2b8-29a8809bf0e9",
+  "direction": "customer",
+  "kind": "text",
+  "text": ".",
+  "created_at": "2026-11-28T15:58:03.127+00:00",
   "file_name": null,
   "media_id": null,
   "media_url": null,
@@ -53346,30 +53370,6 @@
   "kind": "pdf",
   "text": "عرض سعر ACTES-671",
   "created_at": "2026-11-28T15:14:45.047+00:00",
-  "file_name": null,
-  "media_id": null,
-  "media_url": null,
-  "mime": null
- },
- {
-  "id": "1e866776-a4b0-40e1-bad1-d52bc90dfdd4",
-  "customer_id": "1ddaa40a-882a-4340-b07d-804e6e9995bb",
-  "direction": "bot",
-  "kind": "document",
-  "text": "📄 المواصفات الفنية: ألواح سنتك 720 وات بوجهين N-Type TopCon",
-  "created_at": "2026-11-28T15:14:45.048+00:00",
-  "file_name": "Suntech_720W_AR.pdf",
-  "media_id": null,
-  "media_url": "https://conversation-compass-customer-trails.lovable.app/datasheets/suntech-stp720s-d66-nsh.pdf",
-  "mime": "application/pdf"
- },
- {
-  "id": "2d0c9c05-9b0e-4311-82d4-396cfffb896f",
-  "customer_id": "80f1b05e-dc3c-42ae-a2b8-29a8809bf0e9",
-  "direction": "customer",
-  "kind": "text",
-  "text": ".",
-  "created_at": "2026-11-28T15:58:03.127+00:00",
   "file_name": null,
   "media_id": null,
   "media_url": null,

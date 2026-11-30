@@ -1767,6 +1767,55 @@
   "auto_rules": []
  },
  {
+  "key": "RACK_M5_20",
+  "kind": "item",
+  "category": "racks",
+  "category_title": "راكات وكبائن التخزين",
+  "name": "راك بطارية هاي فولتج بايلونتك M5 لعدد 20 بطارية+ كنترول",
+  "unit": "حبة",
+  "price": 550,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 956,
+  "updated_at": "2026-11-12T18:32:48.268748+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "ITEM_MX0QZAR9",
+  "kind": "item",
+  "category": "cat_mx0qt1rl",
+  "category_title": "اجور التركيب",
+  "name": "اجور التركيب والبرمجة والصيانة",
+  "unit": "حبة",
+  "price": 800,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 982,
+  "updated_at": "2026-11-29T03:50:57.57218+00:00",
+  "auto_rules": [
+   {
+    "per": 10,
+    "qty": 1,
+    "type": "all",
+    "match": "all",
+    "scope": "custom",
+    "inv_kw": [
+     80
+    ],
+    "bat_kwh": [],
+    "qty_mode": "installation",
+    "panel_keys": [],
+    "panels_max": null,
+    "panels_min": null,
+    "battery_presence": "any"
+   }
+  ]
+ },
+ {
   "key": "INV_DEYE_8K_1P",
   "kind": "item",
   "category": "inverters",
@@ -2099,22 +2148,6 @@
   "specs": [],
   "active": true,
   "sort": 955,
-  "updated_at": "2026-11-12T18:32:48.268748+00:00",
-  "auto_rules": []
- },
- {
-  "key": "RACK_M5_20",
-  "kind": "item",
-  "category": "racks",
-  "category_title": "راكات وكبائن التخزين",
-  "name": "راك بطارية هاي فولتج بايلونتك M5 لعدد 20 بطارية+ كنترول",
-  "unit": "حبة",
-  "price": 550,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 956,
   "updated_at": "2026-11-12T18:32:48.268748+00:00",
   "auto_rules": []
  },
@@ -2832,6 +2865,72 @@
   ]
  },
  {
+  "key": "ITEM_MX0QYEK6",
+  "kind": "item",
+  "category": "cat_mx0qt1rl",
+  "category_title": "اجور التركيب",
+  "name": "اجور التركيب والبرمجة والصيانة",
+  "unit": "حبة",
+  "price": 400,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 980,
+  "updated_at": "2026-11-29T03:50:57.57218+00:00",
+  "auto_rules": [
+   {
+    "per": 10,
+    "qty": 1,
+    "type": "all",
+    "match": "all",
+    "scope": "custom",
+    "inv_kw": [
+     30
+    ],
+    "bat_kwh": [],
+    "qty_mode": "installation",
+    "panel_keys": [],
+    "panels_max": null,
+    "panels_min": null,
+    "battery_presence": "any"
+   }
+  ]
+ },
+ {
+  "key": "ITEM_MX0QUSEV",
+  "kind": "item",
+  "category": "cat_mx0qt1rl",
+  "category_title": "اجور التركيب",
+  "name": "اجور التركيب والبرمجة والصيانة",
+  "unit": "حبة",
+  "price": 150,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 976,
+  "updated_at": "2026-11-29T03:50:57.57218+00:00",
+  "auto_rules": [
+   {
+    "per": 10,
+    "qty": 1,
+    "type": "all",
+    "match": "all",
+    "scope": "custom",
+    "inv_kw": [
+     8
+    ],
+    "bat_kwh": [],
+    "qty_mode": "installation",
+    "panel_keys": [],
+    "panels_max": null,
+    "panels_min": null,
+    "battery_presence": "present"
+   }
+  ]
+ },
+ {
   "key": "BAT_HEROEE_4K",
   "kind": "item",
   "category": "batteries",
@@ -3065,6 +3164,39 @@
   ]
  },
  {
+  "key": "ITEM_MX0QYUNA",
+  "kind": "item",
+  "category": "cat_mx0qt1rl",
+  "category_title": "اجور التركيب",
+  "name": "اجور التركيب والبرمجة والصيانة",
+  "unit": "حبة",
+  "price": 500,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 981,
+  "updated_at": "2026-11-29T03:50:57.57218+00:00",
+  "auto_rules": [
+   {
+    "per": 10,
+    "qty": 1,
+    "type": "all",
+    "match": "all",
+    "scope": "custom",
+    "inv_kw": [
+     50
+    ],
+    "bat_kwh": [],
+    "qty_mode": "installation",
+    "panel_keys": [],
+    "panels_max": null,
+    "panels_min": null,
+    "battery_presence": "any"
+   }
+  ]
+ },
+ {
   "key": "BAT_PYLON_REEFMAGIC_7_5K",
   "kind": "item",
   "category": "batteries",
@@ -3193,39 +3325,6 @@
     "scope": "custom",
     "inv_kw": [
      6.2
-    ],
-    "bat_kwh": [],
-    "qty_mode": "fixed",
-    "panel_keys": [],
-    "panels_max": null,
-    "panels_min": null
-   }
-  ]
- },
- {
-  "key": "ITEM_MX0PSZGJ",
-  "kind": "item",
-  "category": "ac_cables",
-  "category_title": "كابلات AC",
-  "name": "كابل تيار متردد AC نحاس فلكس2*6 مم",
-  "unit": "حبة",
-  "price": 0,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 969,
-  "updated_at": "2026-11-29T03:26:57.429+00:00",
-  "auto_rules": [
-   {
-    "per": 10,
-    "qty": 4,
-    "type": "all",
-    "match": "all",
-    "scope": "custom",
-    "inv_kw": [
-     8,
-     12
     ],
     "bat_kwh": [],
     "qty_mode": "fixed",
@@ -3436,138 +3535,6 @@
   ]
  },
  {
-  "key": "ITEM_MX0QYEK6",
-  "kind": "item",
-  "category": "cat_mx0qt1rl",
-  "category_title": "اجور التركيب",
-  "name": "اجور التركيب والبرمجة والصيانة",
-  "unit": "حبة",
-  "price": 400,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 980,
-  "updated_at": "2026-11-29T03:50:57.57218+00:00",
-  "auto_rules": [
-   {
-    "per": 10,
-    "qty": 1,
-    "type": "all",
-    "match": "all",
-    "scope": "custom",
-    "inv_kw": [
-     30
-    ],
-    "bat_kwh": [],
-    "qty_mode": "installation",
-    "panel_keys": [],
-    "panels_max": null,
-    "panels_min": null,
-    "battery_presence": "any"
-   }
-  ]
- },
- {
-  "key": "ITEM_MX0QUSEV",
-  "kind": "item",
-  "category": "cat_mx0qt1rl",
-  "category_title": "اجور التركيب",
-  "name": "اجور التركيب والبرمجة والصيانة",
-  "unit": "حبة",
-  "price": 150,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 976,
-  "updated_at": "2026-11-29T03:50:57.57218+00:00",
-  "auto_rules": [
-   {
-    "per": 10,
-    "qty": 1,
-    "type": "all",
-    "match": "all",
-    "scope": "custom",
-    "inv_kw": [
-     8
-    ],
-    "bat_kwh": [],
-    "qty_mode": "installation",
-    "panel_keys": [],
-    "panels_max": null,
-    "panels_min": null,
-    "battery_presence": "present"
-   }
-  ]
- },
- {
-  "key": "ITEM_MX0QYUNA",
-  "kind": "item",
-  "category": "cat_mx0qt1rl",
-  "category_title": "اجور التركيب",
-  "name": "اجور التركيب والبرمجة والصيانة",
-  "unit": "حبة",
-  "price": 500,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 981,
-  "updated_at": "2026-11-29T03:50:57.57218+00:00",
-  "auto_rules": [
-   {
-    "per": 10,
-    "qty": 1,
-    "type": "all",
-    "match": "all",
-    "scope": "custom",
-    "inv_kw": [
-     50
-    ],
-    "bat_kwh": [],
-    "qty_mode": "installation",
-    "panel_keys": [],
-    "panels_max": null,
-    "panels_min": null,
-    "battery_presence": "any"
-   }
-  ]
- },
- {
-  "key": "ITEM_MX0QZAR9",
-  "kind": "item",
-  "category": "cat_mx0qt1rl",
-  "category_title": "اجور التركيب",
-  "name": "اجور التركيب والبرمجة والصيانة",
-  "unit": "حبة",
-  "price": 800,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 982,
-  "updated_at": "2026-11-29T03:50:57.57218+00:00",
-  "auto_rules": [
-   {
-    "per": 10,
-    "qty": 1,
-    "type": "all",
-    "match": "all",
-    "scope": "custom",
-    "inv_kw": [
-     80
-    ],
-    "bat_kwh": [],
-    "qty_mode": "installation",
-    "panel_keys": [],
-    "panels_max": null,
-    "panels_min": null,
-    "battery_presence": "any"
-   }
-  ]
- },
- {
   "key": "ITEM_MX0QZNTX",
   "kind": "item",
   "category": "cat_mx0qt1rl",
@@ -3659,6 +3626,209 @@
     ],
     "bat_kwh": [],
     "qty_mode": "accessories",
+    "panel_keys": [],
+    "panels_max": null,
+    "panels_min": null
+   }
+  ]
+ },
+ {
+  "key": "EXT_MOUNT_SH1",
+  "kind": "item",
+  "category": "panel_mounts",
+  "category_title": "قواعد الألواح",
+  "name": "قاعدة شلمانات ارتفاع 1 m",
+  "unit": "لوح",
+  "price": 20,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 990,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "EXT_MOUNT_SH15",
+  "kind": "item",
+  "category": "panel_mounts",
+  "category_title": "قواعد الألواح",
+  "name": "قاعدة شلمانات ارتفاع 1.5 m",
+  "unit": "لوح",
+  "price": 25,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 991,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "EXT_MOUNT_KH2",
+  "kind": "item",
+  "category": "panel_mounts",
+  "category_title": "قواعد الألواح",
+  "name": "قاعدة خاوي مجلفن ارتفاع 1.5/2 m",
+  "unit": "لوح",
+  "price": 40,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 992,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "EXT_MOUNT_KHW",
+  "kind": "item",
+  "category": "panel_mounts",
+  "category_title": "قواعد الألواح",
+  "name": "قاعدة خاوي مع المشاية ارتفاع 2/2.5 m",
+  "unit": "لوح",
+  "price": 45,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 993,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "EXT_MOUNT_H4",
+  "kind": "item",
+  "category": "panel_mounts",
+  "category_title": "قواعد الألواح",
+  "name": "قاعدة حديد H ارتفاع 3/4 m",
+  "unit": "لوح",
+  "price": 60,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 994,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "EXT_GND_SET",
+  "kind": "item",
+  "category": "grounding",
+  "category_title": "بند التأريض",
+  "name": "التأريض وملحقاته (حفرة تأريض + بزبار تأريض 10cm + سيخ تأريض 14×120 cm + ملح + فحم)",
+  "unit": "طقم",
+  "price": 100,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 995,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": {
+   "base_qty": 1
+  }
+ },
+ {
+  "key": "EXT_GND_CABLE_10",
+  "kind": "item",
+  "category": "grounding",
+  "category_title": "بند التأريض",
+  "name": "كابل تأريض 1×10",
+  "unit": "متر",
+  "price": 2.5,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 996,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": {
+   "base_qty": 20
+  }
+ },
+ {
+  "key": "EXT_GND_CABLE_16",
+  "kind": "item",
+  "category": "grounding",
+  "category_title": "بند التأريض",
+  "name": "كابل تأريض 1×16",
+  "unit": "متر",
+  "price": 4.5,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 997,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": {
+   "base_qty": 10
+  }
+ },
+ {
+  "key": "EXT_LP_SET",
+  "kind": "item",
+  "category": "lightning",
+  "category_title": "بند مانعات الصواعق",
+  "name": "مانعة الصواعق وملحقاتها (سيخ 120×14 + لاقط صواعق + عمود الصواعق)",
+  "unit": "طقم",
+  "price": 160,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 998,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": {
+   "base_qty": 1
+  }
+ },
+ {
+  "key": "EXT_LP_CABLE_25",
+  "kind": "item",
+  "category": "lightning",
+  "category_title": "بند مانعات الصواعق",
+  "name": "كابل 1×25 ملحق مانعة الصواعق",
+  "unit": "متر",
+  "price": 6.5,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 999,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
+  "auto_rules": {
+   "base_qty": 20
+  }
+ },
+ {
+  "key": "ITEM_MX0PSZGJ",
+  "kind": "item",
+  "category": "ac_cables",
+  "category_title": "كابلات AC",
+  "name": "كابل تيار متردد AC نحاس فلكس2*6 مم",
+  "unit": "متر",
+  "price": 0,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 969,
+  "updated_at": "2026-11-30T00:22:23.956928+00:00",
+  "auto_rules": [
+   {
+    "per": 10,
+    "qty": 4,
+    "type": "all",
+    "match": "all",
+    "scope": "custom",
+    "inv_kw": [
+     8,
+     12
+    ],
+    "bat_kwh": [],
+    "qty_mode": "fixed",
     "panel_keys": [],
     "panels_max": null,
     "panels_min": null
