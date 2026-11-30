@@ -8,7 +8,8 @@ import { LOGO_B64 } from "@/lib/report-assets/logo";
 import { shapeArabic } from "@/lib/arabic-shape";
 import type { ReportItems } from "@/lib/report-items";
 import type { SystemSpec } from "@/lib/pvsyst-calc";
-import { breaker, design, PANEL } from "@/lib/sld-calc";
+import { sldData, compact } from "@/lib/sld-data";
+import { gridSymbol, loadSymbol } from "@/lib/sld-symbols";
 import { kwpText } from "@/lib/pvsyst-calc";
 
 const W = 1300, H = 460;
@@ -34,8 +35,11 @@ function dot(c: C, x: number, y: number, color: RGB, r = 2) { c.p.drawCircle({ x
 function box(c: C, x: number, y: number, w: number, h: number, title: string, lines: string[], color: RGB) {
   c.p.drawRectangle({ x, y: Y(y + h), width: w, height: h, color: BOXBG, borderColor: color, borderWidth: 1.4 });
   c.p.drawRectangle({ x: x + 1, y: Y(y + 14), width: w - 2, height: 13, color: HEAD });
-  t(c, title, x + w / 2, y + 10, 7.5, WHITE, true, "c");
-  lines.forEach((s, i) => t(c, s, x + 5, y + 24 + i * 10, 6.5));
+  const fit = (text: string, base: number, font: PDFFont) => Math.min(base, (w - 12) / Math.max(1, font.widthOfTextAtSize(text, 1)));
+  t(c, title, x + w / 2, y + 10, fit(title, 7.5, c.b), WHITE, true, "c");
+  const gap = Math.min(12, (h - 27) / Math.max(1, lines.length - 1));
+  lines.forEach((s, i) => t(c, s, x + 6, y + 25 + i * gap, fit(s, 7, c.f)));
+
 }
 function badge(c: C, x: number, y: number, pct: number, limit: number) {
   const ok = pct <= limit;
@@ -52,112 +56,80 @@ function panelIcon(c: C, x: number, y: number) {
 }
 
 export async function buildSld(name: string, spec: SystemSpec, when = new Date(), items: ReportItems = {}): Promise<Uint8Array> {
-  const d = design(spec, items.battery?.qty);
+  const q = sldData(spec, items), { d, plan } = q;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const p = doc.addPage([W, H]);
   const c: C = { p, f: await doc.embedFont(b64(SANS_B64), { subset: false }), b: await doc.embedFont(b64(SANS_BOLD_B64), { subset: false }) };
-  const u = await doc.embedFont(b64(FONT_B64), { subset: false });
   const logo = await doc.embedPng(b64(LOGO_B64));
   doc.setTitle(`${name} - SLD`); doc.setAuthor("ACTES");
   p.drawRectangle({ x: 0, y: 0, width: W, height: H, color: BG });
-  const ph = d.three ? "3PH" : "1PH";
-  const lw = 80, lh = (logo.height / logo.width) * lw;
+  const lw = 80, lh = logo.height / logo.width * lw;
   p.drawRectangle({ x: W - lw - 22, y: H - lh - 16, width: lw + 12, height: lh + 12, color: WHITE });
   p.drawImage(logo, { x: W - lw - 16, y: H - lh - 10, width: lw, height: lh });
-  const date = `${String(when.getDate()).padStart(2, "0")}/${String(when.getMonth() + 1).padStart(2, "0")}/${when.getFullYear()}`;
-  t(c, `Single Line Diagram — ${date}`, W - lw - 26, 36, 7, MUTED, false, "r");
-
-  // ---- DC side
-  t(c, `DC SIDE — PV ARRAY ${kwpText(d.kwp)} kWp`, 28, 28, 9, DC, true);
-  const shown = Math.min(6, d.strings);
-  const dcX = 258, dcY = 42, dcW = 120, dcH = 215;
+  t(c, `Single Line Diagram — ${when.toLocaleDateString("en-GB")}`, 900, 28, 8, MUTED);
+  t(c, `PV Array · ${kwpText(d.kwp)} kWp · ${spec.panels} Mod`, 28, 28, 10, DC, true);
+  t(c, "Used / Limit   ·   ~ Calculated, not measured   ·   — Unspecified", 28, 44, 7, MUTED);
+  // Actual string lengths and tracker connections (an overview when more than six strings).
+  const shown = Math.min(6, plan.strings);
   for (let i = 0; i < shown; i++) {
-    const y = 48 + i * 36;
+    const conn = plan.connections[i]; if (!conn) continue;
+    const y = 78 + i * 32;
     panelIcon(c, 28, y);
-    t(c, `String ${i + 1} — ${d.perString} x ${d.panelW} Wp`, 108, y + 2, 6.5);
-    line(c, 104, y + 10, dcX, y + 10, DC, 1.2);
-    t(c, "+", 110, y + 21, 6.5, DC, true); t(c, "–", 122, y + 21, 6.5, WHITE);
+    t(c, `S${i + 1}: ${conn.panels} x ${d.panelW} Wp`, 88, y + 7, 7);
+    t(c, `I${conn.inverter}/M${conn.mppt} · ${compact(conn.panels * q.panelVmp)} Vmp`, 88, y + 18, 6, MUTED);
+    line(c, 195, y + 8, 228, y + 8, DC, 1.2);
+    line(c, 228, y + 8, 228, 156, DC, 1.2);
   }
-  badge(c, 180, 48 + Math.min(2, shown - 1) * 36 + 16, d.drops.string, 3);
-  t(c, `typical — total ${d.strings} strings x ${d.perString} modules (${d.panels} modules)`, 28, 48 + shown * 36 + 6, 6, MUTED);
-  line(c, dcX + 2, 52, dcX + 2, 48 + shown * 36 - 18, DC, 1.6);
-  box(c, dcX, dcY, dcW, dcH, "DC PROTECTION BOARD", items.dcBox?.length ? items.dcBox.slice(0, 5) : [`${d.strings} string inputs`, ...Array.from({ length: shown }, (_, i) => `S${i + 1}: DC MCB 2P ${d.three ? 1000 : 600}V ${breaker(PANEL.imp * 1.25)}A`)], AC);
-  for (let i = 0; i < shown; i++) c.p.drawRectangle({ x: dcX + dcW - 14, y: Y(48 + i * 36 + 31), width: 6, height: 14, borderColor: WHITE, borderWidth: 0.6 });
-
-  // ---- Battery
-  const bx = 185, by = 272;
-  box(c, bx, by, 152, 55, "BATTERY BANK", d.batCount ? [`${d.batCount} x ${d.batModule} kWh = ${d.batKwh} kWh`, `Nominal ${d.batV} V DC`, `Max current ≈ ${d.batI} A`.replace("≈", "~")] : ["No battery"], DC);
-  t(c, items.battery?.model ? `${items.battery.brand} ${items.battery.model}${items.battery.qty > 1 ? " x " + items.battery.qty : ""}` : "", 28, by + 52, 6, MUTED);
-
-  // ---- Inverter
-  const ix = 466, iy = 114, iw = 150, ih = 86;
-  t(c, `STRING CHECK: Voc ${d.voc} V within ${d.mppt.min}–${d.mppt.max} V`, ix + iw / 2 - 10, 104, 6, d.vocOk ? MUTED : DC, false, "c");
-  box(c, ix, iy, iw, ih, `PV INVERTER — ${ph}`, [items.inverter ? `${items.inverter.brand} ${items.inverter.model}`.trim() : `${d.kw}K ${ph} Hybrid`, `${d.invCount} x ${d.kw} kW = ${d.totalKw} kW`, `MPPT inputs: ${d.mpptInputs}`, `MPPT: ${d.mppt.min}–${d.mppt.max} V`, `BAT port: ${d.batV} V DC`], AC);
-  d.mpptMap.forEach((ids, i) => {
-    const y = 140 + i * 8;
-    line(c, dcX + dcW, y, ix, y, DC, 1.2); dot(c, dcX + dcW, y, DC, 1.8);
-    t(c, (ids.length ? `MPPT ${i + 1} — ${ids.length} STR (${ids.map((n) => "S" + n).join(", ")})` : `MPPT ${i + 1} — spare`).slice(0, 42), dcX + dcW + 4, y - 2.5, 5.5, DC, true);
-  });
-  t(c, "DC IN", ix - 4, 140 + d.mpptInputs * 8 + 6, 6, DC, false, "r");
-  badge(c, 392, 200, d.drops.dcIn, 3);
-  // battery link W3
-  const bus = ix + 120;
-  line(c, bx + 152, by + 25, bus, by + 25, DC, 1.4); line(c, bus, iy + ih, bus, by + 25, DC, 1.4);
-  dot(c, bus, iy + ih, DC); dot(c, bus, by + 25, DC);
-  t(c, "BAT", bus + 4, 240, 6.5, DC); t(c, "W3", bus - 22, by + 20, 7, DC, true);
-  t(c, `DC ${d.batBreaker} A 2P — 10 kA  ·  ${d.batMm2} mm²`, 390, by + 42, 6.5, MUTED);
-  badge(c, 450, by + 58, d.drops.bat, 1.5);
-
-  // ---- AC side
-  const ax = 690, ay = 108, aw = 128, ah = 86;
-  t(c, "GRID OUT", ix + iw + 6, 116, 6, AC);
-  line(c, ix + iw, 152, ax, 152, AC, 1.4); dot(c, ix + iw, 152, AC);
-  t(c, "W4", 652, 134, 7, AC, true); t(c, `${d.three ? "L1 L2 L3 N PE" : "L N PE"} · ${d.acMm2} mm²`, ix + iw + 4, 146, 5.5, MUTED);
-  if (items.rcd) { c.p.drawRectangle({ x: 660, y: Y(160), width: 14, height: 14, borderColor: AC, borderWidth: 1 }); t(c, "RCD-B", 667, 170, 5.5, AC, false, "c"); }
-  box(c, ax, ay, aw, ah, "AC OUTPUT BOARD (GRID)", [`Main ${d.acBreaker} A ${d.three ? "4P" : "2P"} — IP54`, d.three ? "L1 / L2 / L3 / N / PE" : "L / N / PE", "Icu 15 kA", ...(items.rcd ? [`RCD Type B 30 mA ${d.three ? "4P" : "2P"}`] : []), ...(items.spd ? ["AC SPD Type 2"] : [])], AC);
-  badge(c, 630, 176, d.drops.w4, 1.5);
-  // EPS
-  const ey = 220;
-  line(c, ix + iw, 178, 630, 178, AC, 1.2); line(c, 630, 178, 630, ey + 20, AC, 1.2); line(c, 630, ey + 20, ax, ey + 20, AC, 1.2);
-  t(c, "EPS / BACKUP", 636, 196, 6, AC); t(c, "COMM", bus + 28, 230, 6, COM);
-  box(c, ax, ey, aw, 40, "EPS OUTPUT BOARD", [`MCB ${d.acBreaker} A${items.rcd ? " + RCD 30 mA" : ""}`, ...(items.spd ? ["AC SPD Type 2"] : [])], AC);
-  badge(c, ax + aw + 6, ey + 30, d.drops.eps, 1.5);
-  // W5 -> meter -> grid
-  const mx = 1050, gx = 1100;
-  line(c, ax + aw, 152, mx - 12, 152, AC, 1.4); t(c, "W5", 900, 134, 7, AC, true); t(c, d.three ? "L1 L2 L3 N PE" : "L N PE", 915, 146, 5.5, MUTED);
-  c.p.drawCircle({ x: mx, y: Y(152), size: 12, borderColor: AC, borderWidth: 1.2 }); t(c, "kWh", mx, 154, 6, AC, true, "c");
-  t(c, "SMART METER", mx, 132, 6, AC, true, "c"); t(c, `${d.three ? 3 : 1} x CT ${d.ct}/5 A`, mx + 6, 180, 5.5, MUTED);
-  line(c, mx + 12, 152, gx - 20, 152, AC, 1.4); line(c, gx - 20, 152, gx - 20, 110, AC, 1.4); line(c, gx - 20, 110, gx, 110, AC, 1.4);
-  badge(c, 880, 170, d.drops.w5, 1.5);
-  const vtxt = d.three ? "Three Phase 400/230 V — 50 Hz" : "Single Phase 230 V — 50 Hz";
-  box(c, gx, 92, 180, 42, "UTILITY GRID", [vtxt], AC);
-  line(c, ax + aw, ey + 20, gx, ey + 20, AC, 1.4); t(c, "W6 — EPS BACKUP", 850, ey + 14, 6.5, AC, true);
-  badge(c, 950, ey + 30, d.drops.w6, 1.5);
-  box(c, gx, ey, 180, 42, "CRITICAL / BACKUP LOADS", [vtxt], AC);
-
-  // ---- Communication
-  const cy1 = 360, cy2 = 375;
-  line(c, bx + 76, by + 55, bx + 76, cy1, COM, 1, [3, 2]); line(c, bx + 76, cy1, bus + 24, cy1, COM, 1, [3, 2]); line(c, bus + 24, cy1, bus + 24, iy + ih, COM, 1, [3, 2]);
-  t(c, "C1 — BMS CAN / RS485 (shielded)", 380, cy1 - 4, 6.5, COM, true);
-  line(c, bus + 24, cy2, mx, cy2, COM, 1, [3, 2]); line(c, mx, cy2, mx, 166, COM, 1, [3, 2]); dot(c, bus + 24, cy2, COM);
-  t(c, "C2 — METER RS485 (Modbus)", 820, cy2 - 4, 6.5, COM, true);
-
-  // ---- Earthing
-  const ge = 392;
-  line(c, 28, ge, W - 28, ge, YEL, 2.2); line(c, 28, ge - 1.5, W - 28, ge - 1.5, EARTH, 1);
-  t(c, "LPS DOWN CONDUCTOR 50 mm²".replace("²", "2"), 28, 352, 5.5, EARTH, true);
-  t(c, "PE — MAIN EARTHING BUS 1x16 mm2 (frames 1x6 mm2) — TN-S", 28, 380, 7, EARTH, true);
-  const taps: [number, string][] = [[70, "ARRAY FRAMES 6 mm2"], [300, items.spd ? "DC BOARD + SPD" : "DC BOARD"], [520, "INVERTER CHASSIS"], [760, items.spd ? "AC BOARD + SPD" : "AC BOARD"], [1130, "LOADS PANEL PE"]];
-  for (const [x, s] of taps) { line(c, x, ge - 22, x, ge, EARTH, 0.8, [2, 2]); dot(c, x, ge, EARTH); t(c, s, x, ge + 14, 5.5, EARTH, false, "c"); }
-  c.p.drawRectangle({ x: 380, y: Y(ge + 8), width: 130, height: 16, color: BG, borderColor: EARTH, borderWidth: 1.2 });
-  t(c, "MAIN EARTH BAR (MEB) — Cu 25x3 mm", 445, ge + 3, 6, EARTH, true, "c");
-  if (items.spd) { t(c, "SPD TYPE I+II — DC", 300, 340, 5.5, EARTH, true, "c"); t(c, "SPD TYPE I+II — AC", 760, 340, 5.5, EARTH, true, "c"); }
-  const px = W - 70;
-  line(c, px, ge, px, ge + 18, EARTH, 1.2);
-  [16, 10, 5].forEach((w, i) => line(c, px - w, ge + 18 + i * 4, px + w, ge + 18 + i * 4, EARTH, 1.2));
-  t(c, "EARTHING PIT < 5 Ω".replace("Ω", "ohm"), px, ge + 44, 6, EARTH, false, "c");
-  t(c, "ACTES — auto-generated SLD. Cable lengths assumed; verify on site before installation.", 28, H - 10, 5.5, MUTED);
-
+  if (plan.strings > shown) t(c, `+ ${plan.strings - shown} Str · ${plan.strings} total`, 28, 284, 7, MUTED);
+  if (!plan.valid) t(c, "PV layout: review voltage / current limits", 28, 68, 8, DC, true);
+  const ix = 475, iy = 88, iw = 208, ih = 152;
+  if (q.dc.length) {
+    box(c, 250, 88, 175, 152, "DC Protection Board", q.dcRows, DC);
+    line(c, 228, 156, 250, 156, DC);
+    line(c, 425, 156, ix, 156, DC);
+  } else line(c, 228, 156, ix, 156, DC);
+  box(c, ix, iy, iw, ih, q.inverterTitle, q.inverterRows, AC);
+  // Battery is present only when actually quoted; no invented DC breaker or BMS connection.
+  if (items.battery && d.batCount) {
+    box(c, 250, 285, 208, 90, q.batteryTitle, q.batteryRows, DC);
+    line(c, 458, 320, 570, 320, DC); line(c, 570, 320, 570, iy + ih, DC);
+    dot(c, 570, iy + ih, DC); t(c, "BAT", 575, 270, 7, DC);
+    const comm = items.battery.specs?.find((s) => /CAN|RS485/i.test(s));
+    if (comm) { line(c, 458, 352, 604, 352, COM, 1, [3, 2]); line(c, 604, 352, 604, iy + ih, COM, 1, [3, 2]); t(c, /CAN/i.test(comm) ? "BMS: CAN" : "BMS: RS485", 474, 348, 7, COM); }
+  }
+  // AC equipment follows the quote; electrical interfaces do not imply extra quoted equipment.
+  line(c, ix + iw, 156, 750, 156, AC);
+  t(c, "Grid", 703, 150, 7, AC);
+  const end = q.ac.length ? 938 : 750;
+  if (q.ac.length) box(c, 750, 88, 188, 132, "AC Protection Board", q.acRows, AC);
+  else t(c, `Iac~: ${compact(q.acI)} A`, 755, 145, 7, MUTED);
+  if (q.rcds.length && !q.ac.length) t(c, q.acRows.filter((s) => s.startsWith("RCD:")).join(" · "), 755, 175, 6, MUTED);
+  if (q.spdAc.length && !q.ac.length) t(c, q.acRows.filter((s) => s.startsWith("SPD:")).join(" · "), 755, 190, 6, MUTED);
+  line(c, end, 156, 1142, 156, AC);
+  if (q.meter) { c.p.drawCircle({ x: 1050, y: Y(156), size: 12, borderColor: AC, borderWidth: 1.2 }); t(c, "kWh", 1050, 159, 6, AC, true, "c"); t(c, "Meter", 1050, 136, 7, AC, true, "c"); }
+  const vtxt = `${spec.three ? "400/230" : "230"} V · 50 Hz`;
+  for (const seg of gridSymbol(1180, 90)) line(c, ...seg, AC, 1.5);
+  t(c, "Grid", 1180, 179, 11, AC, true, "c"); t(c, vtxt, 1180, 193, 7, MUTED, false, "c");
+  // EPS is an inverter output, not an assumed extra protection board.
+  line(c, ix + iw, 212, 708, 212, AC); line(c, 708, 212, 708, 298, AC); line(c, 708, 298, 1145, 298, AC);
+  t(c, "EPS", 714, 254, 7, AC);
+  const eps = (items.equipment ?? []).filter((l) => /EPS|backup/i.test(l.name));
+  if (eps.length) box(c, 750, 265, 188, 68, "EPS Backup Board", eps.map((l) => `${l.qty} x ${(l.specs ?? []).find((s) => /MCB|RCD|A\b/i.test(s)) ?? "—"}`), AC);
+  for (const seg of loadSymbol(1180, 255)) line(c, ...seg, AC, 1.5);
+  t(c, "Load", 1180, 342, 11, AC, true, "c"); t(c, vtxt, 1180, 356, 7, MUTED, false, "c");
+  if (q.grounded) {
+    const ge = 404;
+    line(c, 28, ge, 1260, ge, EARTH, 1.6);
+    t(c, "PE", 28, ge - 5, 8, EARTH, true);
+    const taps: [number, string][] = [[70, "PV"], [570, "Inverter"], [1180, "Load"]];
+    if (q.dc.length) taps.push([330, q.spdDc.length ? "DC + SPD" : "DC"]);
+    if (q.ac.length) taps.push([844, q.spdAc.length ? "AC + SPD" : "AC"]);
+    for (const [x, label] of taps) { line(c, x, ge - 15, x, ge, EARTH, 0.8, [2, 2]); t(c, label, x, ge + 14, 6, EARTH, false, "c"); }
+    line(c, 1260, ge, 1260, ge + 8, EARTH);
+    [12, 8, 4].forEach((w, i) => line(c, 1260 - w, ge + 8 + i * 4, 1260 + w, ge + 8 + i * 4, EARTH));
+  }
+  if (q.lightning) t(c, "LPS · As quoted", 28, 380, 7, EARTH);
+  t(c, "ACTES · Quote-derived SLD · Verify installation and protection coordination on site", 28, H - 10, 6, MUTED);
   return doc.save();
 }

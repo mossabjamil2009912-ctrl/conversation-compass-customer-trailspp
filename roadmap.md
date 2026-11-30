@@ -7,3 +7,4 @@
 - [ ] Publish and point the n8n bot at the new URL — waiting on user
 - [x] Connect GitHub API in the new workspace
 - [x] Connect n8n in the new workspace
+- [ ] SLD: quote-only equipment, used/allowed comparisons, approved titles, Grid/Load drawings in PDF and DXF; test and visually verify.
