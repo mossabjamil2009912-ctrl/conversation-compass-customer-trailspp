@@ -14,9 +14,20 @@ describe("SLD battery catalog electrical values", () => {
   it("does not multiply LV parallel battery voltage by quantity", () => {
     expect(batteryElectrical(itemsFromLines([battery]), false).bankV).toBe(51.2);
   });
-  it("HV bank voltage = module voltage × count, whatever the racks", () => {
-    expect(batteryElectrical(itemsFromLines([battery]), true).bankV).toBe(204.8);
-    expect(batteryElectrical(itemsFromLines([{ ...battery, qty: 41, specs: ["فولتية البطارية: 32 فولت"] }]), true).bankV).toBe(1312);
+  it("HV rack voltage = module voltage × modules in one rack", () => {
+    expect(batteryElectrical(itemsFromLines([battery, controller]), true).bankV).toBe(204.8);
+    const two = batteryElectrical(itemsFromLines([{ ...battery, qty: 32 }, { ...controller, qty: 2 }]), true);
+    expect(two.bankV).toBe(819.2);
+    expect(two.parallel).toBe(2);
+  });
+  it("uneven racks report both rack voltages", () => {
+    const q = batteryElectrical(itemsFromLines([{ ...battery, qty: 41, specs: ["فولتية البطارية: 32 فولت"] }, { ...controller, qty: 2 }]), true);
+    expect(q.perRack).toEqual([21, 20]);
+    expect(q.bankVMax).toBe(672);
+    expect(q.bankV).toBe(640);
+  });
+  it("HV without a quoted controller keeps rack voltage unknown", () => {
+    expect(batteryElectrical(itemsFromLines([battery]), true).bankV).toBeUndefined();
   });
   it("LV keeps one voltage and reports the module count for total current", () => {
     const q = batteryElectrical(itemsFromLines([battery]), false);
