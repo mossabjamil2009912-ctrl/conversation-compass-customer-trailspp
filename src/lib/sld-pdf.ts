@@ -67,7 +67,7 @@ export async function buildSld(name: string, spec: SystemSpec, when = new Date()
     const y = 78 + i * 32;
     panelIcon(c, 28, y);
     t(c, `S${i + 1}: ${conn.panels} x ${d.panelW} Wp`, 88, y + 7, 7);
-    t(c, `I${conn.inverter}/M${conn.mppt} · ${compact(conn.panels * q.panelVmp)} Vmp`, 88, y + 18, 6, MUTED);
+    t(c, `Inv ${conn.inverter} / MPPT ${conn.mppt} · ${compact(conn.panels * q.panelVmp)} Vmp`, 88, y + 18, 6, MUTED);
     line(c, 195, y + 8, 228, y + 8, DC, 1.2);
     line(c, 228, y + 8, 228, 156, DC, 1.2);
   }

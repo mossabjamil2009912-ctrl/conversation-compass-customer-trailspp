@@ -27,7 +27,7 @@ export function buildSldDxf(name: string, spec: SystemSpec, batQty?: number, ite
   for (let s = 0; s < shown; s++) {
     const conn = plan.connections[s]; if (!conn) continue;
     const y = 250 - s * 27;
-    block(15, y - 18, 65, 22, `PV S${s + 1}`, [`${conn.panels} x ${d.panelW} Wp`, `I${conn.inverter}/M${conn.mppt}`]);
+    block(15, y - 18, 65, 22, `PV S${s + 1}`, [`${conn.panels} x ${d.panelW} Wp`, `Inv ${conn.inverter} / MPPT ${conn.mppt}`]);
     ln("SLD-POWER-DC", 80, y - 7, 94, y - 7); ln("SLD-POWER-DC", 94, y - 7, 94, 200);
   }
   if (plan.strings > shown) tx("SLD-ANNOTATIONS", 15, 70, 3, `+${plan.strings - shown} Str`);
