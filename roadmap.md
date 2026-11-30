@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Equal HV strings: round panels up, preserve electrical limits, synchronize bot, and verify quotes/reports.
+- [x] Equal HV strings: round panels up, preserve electrical limits, synchronize active bot, and verify the 11610 kWh quote (102 panels) and SLD (6×17).
 - [x] Adopt the current published address in app defaults, desktop launchers, bot, stored links and handoff snapshot.
 - [x] Import code, data and files from GitHub into Lovable Cloud
 - [x] User mode enters without a code

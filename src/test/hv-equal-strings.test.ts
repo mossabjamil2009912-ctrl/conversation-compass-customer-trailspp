@@ -5,7 +5,7 @@ import { allocateStrings } from "@/lib/string-layout";
 
 const inv: InvPick = { key: "INV_DEYE_30K_3P_HV", name: "Deye 30", kw: 30, hv: true, three: true, price: 2800, units: 2, cost: 5600 };
 const f = { ...D, sun: 5.5, days: 30, panelVoc: 48.5, coldFactor: 1, vmaxHV: 850 };
-const items = [{ key: inv.key, name: inv.name, category: "inverters", price: inv.price }, { key: "PV_SUNTECH_720", name: "720 W", category: "panels", price: 100 }];
+const items = [{ key: inv.key, name: inv.name, category: "inverters", price: inv.price, unit: "حبة" }, { key: "PV_SUNTECH_720", name: "720 W", category: "panels", price: 100, unit: "حبة" }];
 
 describe("equal HV strings", () => {
   it.each([[80, 14, 84, 6], [96, 14, 98, 7], [50, 17, 51, 3], [52, 13, 52, 4]])("%i panels at a %i-panel limit round to %i panels in %i strings", (required, max, panels, strings) => {
