@@ -32,7 +32,10 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const equipment = (items.equipment ?? []).filter((l) => l.qty > 0);
   const has = (l: QuoteLine, re: RegExp) => re.test([l.name, ...(l.specs ?? [])].join(" "));
   const dc = equipment.filter((l) => l.category === "dc_boxes");
-  const ac = equipment.filter((l) => /لوحة حماية|حماية كهرباء|AC.*(?:board|panel)/i.test(l.name) || /^(ac_panel|ac_panels|combiner_panels)$/.test(l.category ?? ""));
+  // Combiner panels collect inverter outputs to the loads, so they belong to the EPS Backup Board, not AC Protection.
+  const isCombiner = (l: QuoteLine) => l.category === "combiner_panels" || /لوحة تجميع|combiner/i.test(l.name);
+  const combiners = equipment.filter(isCombiner);
+  const ac = equipment.filter((l) => !isCombiner(l) && (/لوحة حماية|حماية كهرباء|AC.*(?:board|panel)/i.test(l.name) || /^(ac_panel|ac_panels)$/.test(l.category ?? "")));
   const spds = equipment.filter((l) => l.category !== "lightning" && has(l, /\bSPD\b|surge|مانع(?:ات)?\s*(?:ال)?صواعق/i));
   const spdDc = spds.filter((l) => l.category === "dc_boxes" || has(l, /\bDC\b|تيار مستمر/i));
   const spdAc = spds.filter((l) => !spdDc.includes(l) && has(l, /\bAC\b|تيار متردد/i));
@@ -59,8 +62,13 @@ export function sldData(spec: SystemSpec, items: ReportItems, f: Formulas = F) {
   const brk = (s: string) => ascii(s).replace(/^.*?(MCB|MCCB)/i, "$1");
   const inA = amps(acIn), outA = amps(acOut);
   const acRows = [`Iac~: ${compare(acI, inA.length ? Math.max(...inA) : acRatingA.length ? Math.max(...acRatingA) : undefined, "A")}`, ...acIn.map((s) => `In: ${brk(s)}`), ...protection(spdAc, "SPD"), ...protection(rcds, "RCD")];
-  const epsRows = acOut.length ? [`Iac~: ${compare(acI, outA.length ? Math.max(...outA) : undefined, "A")}`, ...acOut.map((s) => `Out: ${brk(s)}`)] : [];
-  return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, epsRows, dc, ac, spdDc, spdAc, rcds, dcCapacity,
+  const cbSpecs = combiners.flatMap((l) => l.specs ?? []);
+  const sub = cbSpecs.filter((s) => /فرعي|branch|sub/i.test(s) && /MCCB|MCB/i.test(s)).map((s) => { const n = s.match(/عدد\s*\((\d+)\)/)?.[1]; return `Sub: ${brk(s).replace(/\s*عدد.*$/, "").trim()}${n ? ` (x${n})` : ""}`; });
+  const main = cbSpecs.filter((s) => /رئيسي|main/i.test(s) && /MCCB|MCB/i.test(s));
+  const mainA = amps(main);
+  const outMax = [...outA, ...mainA];
+  const epsRows = acOut.length || combiners.length ? [`Iac~: ${compare(acI, outMax.length ? Math.max(...outMax) : undefined, "A")}`, ...acOut.map((s) => `Out: ${brk(s)}`), ...sub, ...main.map((s) => `Main: ${brk(s)}`)] : [];
+  return { d, plan, tracks, panelImp, panelVoc, panelVmp, limits, maxPv, acI, batV, batCurrent, inverterRows, batteryRows, dcRows, acRows, epsRows, dc, ac, combiners, spdDc, spdAc, rcds, dcCapacity,
     inverterTitle: `${items.inverter?.brand || "PV"} Inverter (${spec.three ? "3PH" : "1PH"})`, batteryTitle: `BAT-${items.battery ? items.battery.brand || "—" : "None"}`,
     grounded: equipment.some((l) => l.category === "grounding"), lightning: equipment.some((l) => l.category === "lightning"),
     meter: equipment.some((l) => has(l, /عداد|smart meter|\bCT\b/i)),

@@ -47,4 +47,11 @@ describe("quote-derived SLD comparisons", () => {
     expect(q.epsRows).toContain("Out: MCB 2P 63A");
     expect(q.acRows.some((r) => r.startsWith("Out:"))).toBe(false);
   });
+  it("combiner panel goes to EPS Backup Board, not AC Protection", () => {
+    const q = sldData({ ...spec, kw: 30, invCount: 2, three: true }, itemsFromLines([{ ...inv, key: "INV_DEYE_30K_3P_HV", qty: 2 }, { key: "ac_30_2", category: "combiner_panels", name: "لوحة تجميع تيار متردد 30kw", qty: 1, specs: ["قاطع فرعي MCCB 4P 100Aعدد (2)", "قاطع رئيسي MCCB 4P 250A"] }]));
+    expect(q.ac).toHaveLength(0);
+    expect(q.combiners).toHaveLength(1);
+    expect(q.epsRows).toContain("Main: MCCB 4P 250A");
+    expect(q.epsRows.some((r) => r.startsWith("Sub:") && r.includes("(x2)"))).toBe(true);
+  });
 });
