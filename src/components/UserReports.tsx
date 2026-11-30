@@ -1,3 +1,4 @@
+import { PdfView } from "@/components/PdfView";
 // User-mode study buttons shown after the quote: PVsyst, SLD diagram, economic feasibility.
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -93,7 +94,7 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
     {view && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-2" onClick={close}>
       <div className="flex h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-card shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b p-2"><b className="flex-1 truncate text-sm">{view.title}</b><button type="button" aria-label="إغلاق" onClick={close} className="rounded-md p-1.5 hover:bg-muted"><X className="h-4 w-4" /></button></div>
-        <iframe title={view.title} {...(view.url ? { src: view.url } : { srcDoc: view.html })} className="min-h-0 w-full flex-1 bg-background" />
+        {view.url ? <div className="flex min-h-0 w-full flex-1 flex-col bg-background"><PdfView url={view.url} /></div> : <iframe title={view.title} srcDoc={view.html} className="min-h-0 w-full flex-1 bg-background" />}
         <div className="flex flex-wrap gap-2 border-t p-2">
           {view.url ? <button type="button" onClick={() => save(view.url!, view.file)} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</button>
             : <button type="button" onClick={printHtml} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Printer className="h-4 w-4" />طباعة / حفظ PDF</button>}
