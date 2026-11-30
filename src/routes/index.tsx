@@ -52,6 +52,7 @@ import { AccessLogin } from "@/components/AccessLogin";
 import { getAccess, logoutAccess } from "@/lib/quote-access.functions";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
+import { rememberedAdmin, rememberAccess } from "@/lib/remembered-admin";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -66,8 +67,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-const PW_KEY = "actes_pw";
 
 const stageClass: Record<string, string> = {
   new: "bg-muted text-muted-foreground",
@@ -129,12 +128,11 @@ function Index() {
   useEffect(() => { let active = true; void get().then((r) => {
     if (!active) return;
     if (r.mode === "user") { setMode("user"); setPw(""); }
-    else if (r.mode === "admin") { const saved = localStorage.getItem(PW_KEY); if (saved) { setPw(saved); setMode("admin"); } }
+    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
-  const onLogout = () => { void logout().then(() => { localStorage.removeItem(PW_KEY); qc.clear(); setPw(null); setMode(null); }); };
+  const onLogout = () => { void logout().then(() => { qc.clear(); setPw(null); setMode(null); }); };
   if (!mode || pw === null) return <AccessLogin onOk={(m, p) => {
-    qc.clear(); localStorage.removeItem(PW_KEY);
-    if (m === "admin") localStorage.setItem(PW_KEY, p);
+    qc.clear(); rememberAccess(m, p);
     setPw(p); setMode(m);
   }} />;
   if (mode === "user") return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">

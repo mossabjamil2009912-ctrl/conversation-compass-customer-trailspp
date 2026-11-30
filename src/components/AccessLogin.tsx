@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Lock, User, ShieldCheck } from "lucide-react";
+import { Lock, User, ShieldCheck, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FrontendRedirect } from "@/components/FrontendRedirect";
 import { loginAccess } from "@/lib/quote-access.functions";
 import logo from "@/assets/actes-logo.png";
+import { enterRememberedAdmin, forgetAdmin, rememberedAdmin } from "@/lib/remembered-admin";
 
 export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password: string) => void }) {
   const login = useServerFn(loginAccess);
@@ -12,6 +13,8 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [remembered, setRemembered] = useState(false);
+  useEffect(() => { setRemembered(Boolean(rememberedAdmin())); }, []);
   return <main dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-6">
     <FrontendRedirect />
     <div className="w-full max-w-sm space-y-6">
@@ -21,9 +24,17 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
           try { const r = await login({ data: { mode: "user", password: "" } }); onOk(r.mode, ""); }
           catch { setError("تعذر الدخول؛ تحقق من الاتصال"); }
           finally { setBusy(false); } }}><User />مستخدم</Button>
-        <Button variant={mode === "admin" ? "default" : "outline"} className="h-14" aria-pressed={mode === "admin"} disabled={busy} onClick={() => { setMode("admin"); setPassword(""); setError(""); }}><ShieldCheck />مسؤول</Button>
+        <Button variant={mode === "admin" ? "default" : "outline"} className="h-14" aria-pressed={mode === "admin"} disabled={busy} onClick={async () => {
+          setMode("admin"); setPassword(""); setError(""); setBusy(true);
+          try {
+            const saved = await enterRememberedAdmin((p) => login({ data: { mode: "admin", password: p } }));
+            setRemembered(Boolean(rememberedAdmin()));
+            if (saved) onOk("admin", saved);
+          } catch { setError("تعذر الدخول؛ تحقق من الاتصال ثم حاول مجدداً"); }
+          finally { setBusy(false); }
+        }}><ShieldCheck />مسؤول</Button>
       </div>
-      {mode === "admin" && <form className="space-y-3" onSubmit={async (e) => {
+      {mode === "admin" && !busy && <form className="space-y-3" onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setError("");
         try { const result = await login({ data: { mode, password } }); onOk(result.mode, result.mode === "admin" ? password : ""); }
         catch { setError("تعذر الدخول؛ تحقق من كلمة المرور والاتصال"); }
@@ -34,6 +45,10 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={busy || !password}>{busy ? "جاري الدخول..." : "دخول"}</Button>
       </form>}
+      {busy && <p role="status" className="text-center text-sm text-muted-foreground">جاري الدخول...</p>}
+      {remembered && <Button variant="ghost" className="w-full text-muted-foreground" disabled={busy} onClick={() => {
+        forgetAdmin(); setRemembered(false); setPassword(""); setError("");
+      }}><Eraser />نسيان هذا الجهاز</Button>}
       {mode === "user" && error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
     </div>
   </main>;
