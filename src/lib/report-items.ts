@@ -50,3 +50,25 @@ export function reportItems(label: string | null | undefined): ReportItems {
   }
   return out;
 }
+
+/** Equipment names straight from quote lines (catalog name + specs), used by the user-mode studies. */
+export const modelFromSpecs = (specs: string[]) => {
+  for (const sp of specs) { const m = sp.match(/(?:الموديل|موديل)\s*:\s*([^\u0600-\u06FF]+)/); if (m) { const v = latin(m[1]!).replace(/[\s—–-]+$/, ""); if (v) return v; } }
+  return "";
+};
+export type QuoteLine = { name: string; qty: number; category?: string | null | undefined; specs?: string[] | undefined };
+export function itemsFromLines(lines: QuoteLine[]): ReportItems {
+  const out: ReportItems = {};
+  const pick = (cat: string) => lines.filter((l) => l.category === cat);
+  const one = (ls: QuoteLine[]) => {
+    const l = ls[0]; if (!l) return undefined;
+    const brand = brandOf(l.name); const ln = latin(l.name); const model = modelFromSpecs(l.specs ?? []) || (/[A-Za-z]{2}/.test(ln) ? ln : brand);
+    return { brand, model, qty: ls.reduce((a, x) => a + x.qty, 0) };
+  };
+  const inv = one(pick("inverters")); if (inv) out.inverter = inv;
+  const bat = one(pick("batteries")); if (bat) out.battery = bat;
+  const pv = one(pick("panels")); if (pv) out.panel = { brand: pv.brand, model: pv.model };
+  return out;
+}
+/** "Brand Model × qty" for display. */
+export const itemLabel = (i?: { brand: string; model: string; qty: number }) => i ? `${i.model.toLowerCase().startsWith(i.brand.toLowerCase()) ? "" : i.brand + " "}${i.model}`.trim() + (i.qty > 1 ? ` × ${i.qty}` : "") : "";

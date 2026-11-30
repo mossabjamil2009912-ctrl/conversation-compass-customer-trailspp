@@ -13,3 +13,18 @@ describe("reportItems", () => {
     expect(reportItems("1.6 كيلو — بطارية 1.28 كيلو — 1 لوح 595W").inverter?.brand).toBe("LeoPower");
   });
 });
+
+import { itemsFromLines, modelFromSpecs } from "@/lib/report-items";
+describe("itemsFromLines", () => {
+  it("takes the model from a one-line spec and stops at Arabic text", () => {
+    expect(modelFromSpecs(["الموديل: HM1D200FA (PowerCube-M1D-200) فولتية البطارية : 57.6 فولت"])).toBe("HM1D200FA (PowerCube-M1D-200)");
+  });
+  it("names inverter and battery with summed quantities", () => {
+    const r = itemsFromLines([
+      { name: "إنفرتر دايا 8 كيلو", qty: 2, category: "inverters", specs: ["الموديل: SUN-8K-SG02LP1 الجهد 48"] },
+      { name: "بطارية بايلونتك 5 كيلو", qty: 3, category: "batteries", specs: [] },
+    ]);
+    expect(r.inverter).toEqual({ brand: "Deye", model: "SUN-8K-SG02LP1", qty: 2 });
+    expect(r.battery?.brand).toBe("Pylontech"); expect(r.battery?.qty).toBe(3);
+  });
+});

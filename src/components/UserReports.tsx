@@ -3,10 +3,11 @@ import { PdfView } from "@/components/PdfView";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { X, Download, Printer } from "lucide-react";
+import { itemsFromLines, itemLabel } from "@/lib/report-items";
 import { getStudySite } from "@/lib/user-reports.functions";
 import { CITY_AR, DIR_LABEL, simulate, SANAA_SITE, type Direction, type SystemSpec } from "@/lib/pvsyst-calc";
 
-export type ReportLine = { key: string; name: string; qty: number; category?: string | null | undefined };
+export type ReportLine = { key: string; name: string; qty: number; category?: string | null | undefined; specs?: string[] | undefined };
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
 const num = (s: string, re: RegExp) => { const m = digits(s).match(re); return m?.[1] ? parseFloat(m[1]) : 0; };
 
@@ -33,6 +34,7 @@ const save = (url: string, file: string) => { const a = document.createElement("
 export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }: { lines: ReportLine[]; total: number; kwhPrice: number; dailyKwh: number | null; city: string; customer: string }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
+  const items = itemsFromLines(lines);
   const [dlg, setDlg] = useState<"pv" | "fe" | null>(null);
   const [tilt, setTilt] = useState("15"); const [dir, setDir] = useState<Direction>("s");
   const [cty, setCty] = useState<string>(Object.entries(CITY_AR).find(([, l]) => city && city.includes(l.split(" ")[0]!))?.[0] ?? "sanaa");
@@ -48,11 +50,11 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
     const t = Number(digits(tilt)); if (!(t >= 0 && t <= 60)) throw new Error("الميلان بين 0 و 60 درجة");
     const site = await siteFn({ data: { city: cty, tilt: t, dir } });
     const { buildReport } = await import("@/lib/pvsyst-pdf");
-    pdfView("دراسة PVsyst", await buildReport(who, spec!, site), `${who}_PVsyst.pdf`);
+    pdfView("دراسة PVsyst", await buildReport(who, spec!, site, new Date(), items), `${who}_PVsyst.pdf`);
   });
   const sld = () => run(async () => {
     const { buildSld } = await import("@/lib/sld-pdf"); const { buildSldDxf } = await import("@/lib/sld-dxf");
-    pdfView("مخطط SLD", await buildSld(who, spec!), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, spec!) });
+    pdfView("مخطط SLD", await buildSld(who, spec!, new Date(), items), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, spec!) });
   });
   const feas = () => run(async () => {
     const r = Number(digits(rate)); if (!(r > 0)) throw new Error("أدخل سعر صرف الدولار");
@@ -61,7 +63,7 @@ export function UserReports({ lines, total, kwhPrice, dailyKwh, city, customer }
     const sim = simulate(spec!, SANAA_SITE);
     const annualKwh = Math.round(dailyKwh ? Math.min(sim.produced, dailyKwh * 365) : sim.produced);
     const f = feasibility({ capex: total, annualKwh, tariffUsd: kwhPrice / r });
-    setView({ title: "دراسة الجدوى الاقتصادية", html: feasibilityHtml(f, { company: company.trim(), city: CITY_AR[cty] ?? "صنعاء", reference: "ACTES-F-" + Date.now().toString().slice(-6), kwp: sim.kwp, invKw: spec!.kw * spec!.invCount, batKwh: spec!.batKwh }), file: `دراسة جدوى - ${company.trim()}` });
+    setView({ title: "دراسة الجدوى الاقتصادية", html: feasibilityHtml(f, { company: company.trim(), city: CITY_AR[cty] ?? "صنعاء", reference: "ACTES-F-" + Date.now().toString().slice(-6), kwp: sim.kwp, invKw: spec!.kw * spec!.invCount, batKwh: spec!.batKwh, invName: itemLabel(items.inverter), batName: itemLabel(items.battery) }), file: `دراسة جدوى - ${company.trim()}` });
   });
   const printHtml = () => { const w = window.open("", "_blank"); if (!w || !view?.html) return; w.document.write(view.html.replace("</body>", "<script>onload=()=>print()</script></body>")); w.document.close(); };
   const close = () => { if (view?.url) URL.revokeObjectURL(view.url); setView(null); };

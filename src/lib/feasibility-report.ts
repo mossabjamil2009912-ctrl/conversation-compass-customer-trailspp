@@ -4,7 +4,7 @@ import { FEAS, type Feas } from "@/lib/feasibility-calc";
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const n = (v: number | null | undefined, d = 0) => v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-export type FeasMeta = { company: string; city: string; reference: string; kwp: number; invKw: number; batKwh: number };
+export type FeasMeta = { company: string; city: string; reference: string; kwp: number; invKw: number; batKwh: number; invName?: string; batName?: string };
 
 function chart(f: Feas) {
   const W = 640, H = 200, P = 34;
@@ -44,7 +44,7 @@ h2{font-size:13px;color:#fff;background:#0B2545;border-radius:5px 5px 0 0;paddin
 table{width:100%;border-collapse:collapse;font-size:10.5px}th{background:#e8ecf3}th,td{border:1px solid #d5dbe6;padding:3px 4px;text-align:center}.neg{color:#c0392b}.pos{color:#1f7a3f}
 .foot{margin-top:12px;font-size:10px;color:#5b6475;border-top:1px solid #b9c0cf;padding-top:6px}@media print{.page{padding:0}}</style></head><body><div class="page">
 <div class="head"><h1>دراسة الجدوى الاقتصادية والوفر البيئي</h1><p>المرجع: ${esc(m.reference)} — العميل: ${esc(m.company)} — الموقع: ${esc(m.city || "—")} — التاريخ: ${ds}</p></div>
-<h2>بيانات المنظومة</h2><div class="box grid">${D("قدرة الألواح", `${n(m.kwp, 2)} kWp`)}${D("قدرة الإنفرتر", `${n(m.invKw, 1)} kW`)}${D("سعة التخزين", m.batKwh ? `${n(m.batKwh, 2)} kWh` : "—")}${D("الإنتاج السنوي", `${n(f.annualKwh)} kWh`)}</div>
+<h2>بيانات المنظومة</h2><div class="box grid">${D("قدرة الألواح", `${n(m.kwp, 2)} kWp`)}${D("قدرة الإنفرتر", `${n(m.invKw, 1)} kW`)}${D("سعة التخزين", m.batKwh ? `${n(m.batKwh, 2)} kWh` : "—")}${m.invName ? D("الإنفرتر", esc(m.invName)) : ""}${m.batName ? D("البطارية", esc(m.batName)) : ""}${D("الإنتاج السنوي", `${n(f.annualKwh)} kWh`)}</div>
 <h2>المؤشرات المالية الرئيسية</h2><div class="box grid">${D("تكلفة المنظومة", `${n(f.capex)} $`)}${D("الوفر السنوي", `${n(f.annualSaving)} $`)}${D("الوفر الشهري", `${n(f.monthlySaving)} $`)}${D("فترة الاسترداد", f.paybackYears ? `${n(f.paybackYears, 1)} سنة` : "—")}${D("صافي الوفر 25 سنة", `${n(f.lifetimeNet)} $`)}${D("LCOE", f.lcoe ? `${n(f.lcoe, 3)} $/kWh` : "—")}${D("العائد على الاستثمار", f.roi != null ? `${n(f.roi)} %` : "—")}${D("إنتاج العمر التشغيلي", `${n(f.lifetimeKwh / 1000, 1)} MWh`)}</div>
 <h2>منحنى التدفق النقدي التراكمي ونقطة كسر التعادل</h2><div class="box">${chart(f)}</div>
 <h2>مقارنة التكلفة المتراكمة</h2><div class="box">${compare(f)}</div>
